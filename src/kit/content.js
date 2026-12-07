@@ -70,8 +70,8 @@ export function Html({ text, element, className, style, center = true, interacti
     el.className = className ?? '';
     el.style.cssText = `position:absolute;left:0;top:0;will-change:transform;pointer-events:${interactive ? 'auto' : 'none'}`;
     Object.assign(el.style, style);
-    if (element) el.replaceChildren(element);
-    else el.textContent = text ?? '';
+    if (!element) el.textContent = text ?? '';
+    else if (el.firstChild !== element || el.childNodes.length > 1) el.replaceChildren(element); // 没换就别重插：重插会让里面的按钮丢焦点
   });
 
   useFrame((state) => {
