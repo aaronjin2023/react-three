@@ -17,7 +17,7 @@ const options = {
   splitting: true, // three 只打一份，各示例共用
   jsx: 'automatic',
   jsxImportSource: 'qi3d',
-  alias: { qi3d: `${root}src` },
+  alias: { qi3d: `${root}src`, papercraft: `${root}examples/vendor/papercraft` }, // papercraft：示例 08 用的纸模渲染
   minify: !serve,
   sourcemap: serve,
   logLevel: 'info',
