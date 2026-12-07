@@ -1,0 +1,140 @@
+// 指针事件：射线只打带事件处理函数的对象，沿 three 的 parent 链冒泡。
+// stopPropagation() 同时挡住父级和更远处被射线穿到的对象。
+
+const HOVER = ['onPointerOver', 'onPointerEnter', 'onPointerOut', 'onPointerLeave', 'onPointerMove'];
+const DOM_EVENTS = {
+  click: 'onClick', dblclick: 'onDoubleClick', contextmenu: 'onContextMenu', wheel: 'onWheel',
+  pointerdown: 'onPointerDown', pointerup: 'onPointerUp',
+};
+
+const handlersOf = (o) => o.__qi?.handlers;
+
+// 不可见的、以及被 Suspense 暂时从场景上摘下来的对象，不该接到事件
+function reachable(o) {
+  for (; o; o = o.parent) if (o.visible === false || o.__qi?.attached === false) return false;
+  return true;
+}
+
+export function createEvents(root, options = {}) {
+  const { state } = root;
+  let hovered = new Map(); // 悬停键 → { o, hit, blocks: 它的 over 处理函数是否挡住了后面的对象 }
+  let dom = null;
+  let down = null;
+
+  function intersect(x, y) {
+    state.pointer.set(x, y);
+    state.raycaster.setFromCamera(state.pointer, state.camera);
+    const seen = new Set();
+    return state.raycaster.intersectObjects([...root.interactive], true).filter((hit) => {
+      // 一个对象（或一个实例、一个点）只算最近的那次命中：射线穿过正反两面、压在三角形公共边上都会多报
+      const id = `${hit.object.uuid}/${hit.instanceId ?? ''}/${hit.object.isMesh ? '' : hit.index ?? ''}`;
+      if (seen.has(id) || !reachable(hit.object)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+
+  function makeEvent(hit, eventObject, nativeEvent) {
+    const ev = {
+      ...hit, eventObject, nativeEvent,
+      pointer: state.pointer, ray: state.raycaster.ray, camera: state.camera,
+      stopped: false,
+    };
+    ev.stopPropagation = () => { ev.stopped = true; };
+    return ev;
+  }
+
+  function bubble(name, hits, nativeEvent) {
+    for (const hit of hits) {
+      for (let o = hit.object; o; o = o.parent) {
+        const fn = handlersOf(o)?.[name];
+        if (!fn) continue;
+        const ev = makeEvent(hit, o, nativeEvent);
+        fn(ev);
+        if (ev.stopped) return;
+      }
+    }
+  }
+
+  const hasHover = (hs) => hs && HOVER.some((n) => hs[n]);
+  // 实例化网格按"对象 + 实例"记账：在两个实例之间移动也算换了目标
+  const hoverKey = (o, hit) => (o === hit.object && hit.instanceId != null ? `${o.id}/${hit.instanceId}` : `${o.id}`);
+
+  function leave(entry, nativeEvent) {
+    const hs = handlersOf(entry.o);
+    if (!hs) return;
+    const ev = makeEvent(entry.hit, entry.o, nativeEvent);
+    hs.onPointerOut?.(ev);
+    hs.onPointerLeave?.(ev);
+  }
+
+  function move(hits, nativeEvent) {
+    // 1. 这次射线碰到的所有候选（还没考虑谁挡住谁）
+    const candidates = new Map();
+    for (const hit of hits) {
+      for (let o = hit.object; o; o = o.parent) {
+        if (!hasHover(handlersOf(o))) continue;
+        const key = hoverKey(o, hit);
+        if (!candidates.has(key)) candidates.set(key, { o, hit, blocks: false });
+      }
+    }
+    // 2. 先送走已经不在射线上的，再迎新的：共用一份"当前悬停"状态的写法才不会被后到的 out 清空
+    for (const [key, entry] of hovered) {
+      if (candidates.has(key)) continue;
+      hovered.delete(key);
+      leave(entry, nativeEvent);
+    }
+    // 3. 由近到远进入，碰到挡住后面的就停
+    const now = new Map();
+    for (const [key, entry] of candidates) {
+      const hs = handlersOf(entry.o);
+      const ev = makeEvent(entry.hit, entry.o, nativeEvent);
+      const before = hovered.get(key);
+      if (before) entry.blocks = before.blocks; // 记住它当初是否挡着，不然后面的对象会反复进出
+      else {
+        hs.onPointerOver?.(ev);
+        hs.onPointerEnter?.(ev);
+        entry.blocks = ev.stopped;
+      }
+      now.set(key, entry);
+      hs.onPointerMove?.(ev);
+      if (entry.blocks || ev.stopped) break;
+    }
+    // 4. 还在射线上、但这次被新来的挡住了的
+    for (const [key, entry] of hovered) if (!now.has(key)) leave(entry, nativeEvent);
+    hovered = now;
+  }
+
+  /** 用归一化设备坐标 (-1..1) 触发一次事件。DOM 监听走它，测试也可以直接调 */
+  function fire(type, x, y, nativeEvent = null) {
+    if (type === 'pointerleave') return move([], nativeEvent);
+    const hits = intersect(x, y);
+    if (type === 'pointermove') return move(hits, nativeEvent);
+    bubble(DOM_EVENTS[type], hits, nativeEvent);
+    if (type === 'click' && !hits.length) {
+      for (const o of [...root.interactive]) handlersOf(o)?.onPointerMissed?.(nativeEvent);
+      options.onPointerMissed?.(nativeEvent);
+    }
+  }
+
+  function onDom(e) {
+    if (e.type === 'pointerdown') down = [e.clientX, e.clientY];
+    // 拖动（比如转相机）之后松手不算点击
+    if (e.type === 'click' && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const r = dom.getBoundingClientRect();
+    fire(e.type, ((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, e);
+  }
+
+  const types = [...Object.keys(DOM_EVENTS), 'pointermove', 'pointerleave'];
+  return {
+    fire,
+    connect(el) {
+      dom = el;
+      for (const t of types) el.addEventListener(t, onDom, { passive: true });
+    },
+    disconnect() {
+      if (dom) for (const t of types) dom.removeEventListener(t, onDom);
+      dom = null;
+    },
+  };
+}

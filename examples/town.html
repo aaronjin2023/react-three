@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小镇 · 砌 qi3d</title>
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body class="demo">
+<div id="stage"></div>
+<header class="hud">
+  <a href="./">← 砌 qi3d</a>
+  <h1>小镇</h1>
+  <p>房子、树林、风车、小车都是组件；昼夜和选中的房子放在一个 store 里，下面这个按钮和场景共用它。源码 <code>examples/src/town.jsx</code>。</p>
+</header>
+<div class="hint">拖动旋转 · 滚轮缩放<br>点房子看名字</div>
+<div class="bar"><button id="night" aria-pressed="false" aria-label="切换昼夜">昼</button></div>
+<script type="module" src="./dist/town.js"></script>
+</body>
+</html>

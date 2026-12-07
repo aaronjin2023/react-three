@@ -1,0 +1,87 @@
+:root {
+  --paper: #f2efe8;
+  --ink: #15171a;
+  --brick: #e5482d;
+  --muted: rgba(21, 23, 26, 0.58);
+  --line: rgba(21, 23, 26, 0.14);
+  --chip: rgba(255, 255, 255, 0.72);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+
+/* ---------- 单个示例页 ---------- */
+body.demo { overflow: hidden; }
+body.demo.dark { --ink: #f3f1ea; --muted: rgba(243, 241, 234, 0.6); --line: rgba(243, 241, 234, 0.18); --chip: rgba(20, 24, 32, 0.66); }
+#stage { position: fixed; inset: 0; }
+
+.hud {
+  position: fixed; left: 24px; top: 20px; max-width: min(420px, calc(100vw - 48px));
+  pointer-events: none; transition: color 0.4s;
+}
+.hud a { pointer-events: auto; font: 500 12px/1 var(--mono); letter-spacing: 0.04em; text-decoration: none; color: var(--muted); }
+.hud a:hover { color: var(--brick); }
+.hud h1 { margin: 14px 0 6px; font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -0.01em; }
+.hud p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
+.hud code { font: 12px var(--mono); color: var(--ink); }
+
+.bar {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; padding: 6px;
+  background: var(--chip); border: 1px solid var(--line); border-radius: 999px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  max-width: calc(100vw - 24px);
+}
+.bar button {
+  appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer;
+  font: 600 13px/1 var(--sans); padding: 10px 14px; border-radius: 999px; white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.bar button:hover { background: var(--line); }
+.bar button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+body.demo.dark .bar button[aria-pressed="true"] { color: #15171a; }
+.bar button:focus-visible, .hud a:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.bar .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+.bar .stat { font: 500 12px/1 var(--mono); color: var(--muted); padding: 0 12px 0 8px; white-space: nowrap; }
+.bar .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.bar .swatch:hover { background: var(--c); transform: scale(1.1); }
+.bar .swatch[aria-pressed="true"] { background: var(--c); box-shadow: 0 0 0 2px var(--chip), 0 0 0 4px var(--ink); }
+
+.bar input[type="range"] { appearance: none; -webkit-appearance: none; width: 190px; height: 28px; margin: 0 8px 0 4px; background: transparent; cursor: pointer; }
+.bar input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: var(--line); }
+.bar input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--ink); }
+.bar input[type="range"]::-moz-range-track { height: 2px; border-radius: 2px; background: var(--line); }
+.bar input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--ink); }
+.bar input[type="range"]:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; border-radius: 999px; }
+
+.hint { position: fixed; right: 24px; top: 24px; font: 500 12px/1.6 var(--mono); color: var(--muted); text-align: right; pointer-events: none; }
+
+/* <Html> 浮层 */
+.bubble {
+  padding: 8px 12px; border-radius: 10px; background: #15171a; color: #f3f1ea;
+  font: 600 13px/1.3 var(--sans); white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px;
+  background: inherit; transform: translateX(-50%) rotate(45deg);
+}
+
+body.demo.dark .bubble { background: #f3f1ea; color: #15171a; }
+
+@media (max-width: 640px) {
+  .bar input[type="range"] { width: 96px; }
+  .hud { left: 16px; top: 14px; }
+  .hud h1 { font-size: 26px; }
+  .hint { display: none; }
+  .bar { bottom: 16px; }
+  .bar button { padding: 9px 11px; }
+}
