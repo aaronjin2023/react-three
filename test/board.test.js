@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SAMPLE, TASK_MAX, TITLE_MAX, cleanTitle, moveTask, sanitize, slotOf, wrapTitle } from '../examples/src/board-model.js';
+import { SAMPLE, TASK_MAX, TITLE_MAX, cleanTitle, moveTask, sanitize, slotOf, wrapTitle } from '../examples/07-board/model.ts';
 
 const ids = (tasks, status) => tasks.filter((t) => t.status === status).map((t) => t.id);
 

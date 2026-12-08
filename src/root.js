@@ -1,7 +1,7 @@
 // 渲染根：渲染器、默认相机、帧循环、尺寸、事件，全部收在一个 createRoot 里。
 import * as THREE from 'three';
 import { createEvents } from './events.js';
-import { setProp } from './host.js';
+import * as host from './host.js';
 import { createTree } from './reconciler.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -46,7 +46,7 @@ export function createRoot(target, options = {}) {
       : new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
     camera.position.set(0, 0, 5);
     if (options.orthographic) camera.zoom = 100;
-    for (const k in options.camera) setProp(camera, k, options.camera[k]);
+    for (const k in options.camera) host.setProp(camera, k, options.camera[k]);
     if (!options.camera?.rotation && !options.camera?.quaternion) camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
   }
@@ -76,6 +76,7 @@ export function createRoot(target, options = {}) {
 
   const root = {
     state,
+    host,
     interactive: new Set(),
     invalidate,
     subscribe(fn) {

@@ -1,0 +1,182 @@
+// SVG 宿主的测试。Node 里没有 DOM，下面的 Node 只实现宿主用到的那几样；真浏览器里的表现看示例 10。
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { Suspense, createRoot, flush, h, suspend, useGsap, useState } from '../src/svg/index.js';
+
+class Node {
+  constructor(doc, tag, ns) {
+    Object.assign(this, { ownerDocument: doc, tagName: tag, namespaceURI: ns, childNodes: [], parentNode: null, attrs: {}, listeners: {}, text: '' });
+    const css = {};
+    this.style = new Proxy(css, { get: (_, k) => (k === 'setProperty' ? (name, v) => void (css[name] = v) : css[k]) });
+  }
+  get nextSibling() {
+    const all = this.parentNode?.childNodes;
+    return all ? all[all.indexOf(this) + 1] ?? null : null;
+  }
+  insertBefore(node, before) {
+    node.remove();
+    const at = before ? this.childNodes.indexOf(before) : this.childNodes.length;
+    assert.ok(at >= 0, 'insertBefore：before 不是这个节点的子节点');
+    this.childNodes.splice(at, 0, node);
+    node.parentNode = this;
+    this.ownerDocument.inserts.push(node.attrs.id ?? node.tagName);
+  }
+  remove() {
+    const p = this.parentNode;
+    if (!p) return;
+    p.childNodes.splice(p.childNodes.indexOf(this), 1);
+    this.parentNode = null;
+  }
+  setAttribute(k, v) { this.attrs[k] = v; this.ownerDocument.writes.push(k); }
+  removeAttribute(k) { delete this.attrs[k]; }
+  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+  fire(type, event = {}) { for (const fn of this.listeners[type] ?? []) fn(event); }
+  set textContent(v) { for (const c of this.childNodes.splice(0)) c.parentNode = null; this.text = v; }
+  get textContent() { return this.text; }
+  get ids() { return this.childNodes.map((c) => c.attrs.id).join(''); }
+}
+
+function page() {
+  const doc = { inserts: [], writes: [], createElementNS: (ns, tag) => new Node(doc, tag, ns) };
+  const container = new Node(doc, 'div', 'html');
+  return { doc, container, root: createRoot(container) };
+}
+
+test('建节点：SVG 命名空间，属性原样写，数组用逗号连，文字子节点成文字内容', () => {
+  const { container, root } = page();
+  root.render(
+    h('svg', { viewBox: [0, 0, 80, 60] },
+      h('circle', { r: 5, 'stroke-width': 2, hidden: false, focusable: true, 'aria-pressed': false, style: { cursor: 'pointer', '--tone': 1 } }),
+      h('text', { x: 4 }, '共 ', 3, ' 张')),
+  );
+  const svg = container.childNodes[0], [circle, text] = svg.childNodes;
+  assert.equal(svg.namespaceURI, 'http://www.w3.org/2000/svg');
+  assert.equal(svg.attrs.viewBox, '0,0,80,60');
+  assert.deepEqual(circle.attrs, { r: '5', 'stroke-width': '2', focusable: '', 'aria-pressed': 'false' });
+  assert.equal(circle.style.cursor, 'pointer');
+  assert.equal(circle.style['--tone'], 1);
+  assert.equal(text.textContent, '共 3 张');
+  root.unmount();
+  assert.equal(container.childNodes.length, 0);
+});
+
+test('重渲染只写变了的属性：GSAP 改过的值不会被没变的属性盖回去', () => {
+  const { doc, container, root } = page();
+  const view = (r, extra) => h('svg', { viewBox: [0, 0, 80, 60] }, h('circle', { r, style: { opacity: 1 }, ...extra }));
+  root.render(view(5, { fill: 'red' }));
+  const circle = container.childNodes[0].childNodes[0];
+  circle.attrs.transform = 'matrix(1,0,0,1,40,0)'; // 假装是 GSAP 写的
+  circle.style.opacity = 0.3;
+  doc.writes.length = 0;
+  root.render(view(5, { fill: 'red' }));
+  assert.deepEqual(doc.writes, [], '内联数组、内联对象内容没变，不该重写');
+  root.render(view(8, {}));
+  assert.deepEqual(doc.writes, ['r']);
+  assert.deepEqual(circle.attrs, { r: '8', transform: 'matrix(1,0,0,1,40,0)' }, 'fill 被拿掉，transform 留着');
+  assert.equal(circle.style.opacity, 0.3);
+});
+
+test('事件：on 开头的函数接成监听，换函数不重复接；字符串不会变成内联脚本', () => {
+  const { container, root } = page();
+  const seen = [];
+  const view = (tag) => h('rect', { onClick: () => seen.push(tag), onDoubleClick: () => seen.push('双击'), onPointerDown: 'alert(1)', onload: 'alert(2)' });
+  root.render(view('一'));
+  const rect = container.childNodes[0];
+  root.render(view('二'));
+  rect.fire('click');
+  rect.fire('dblclick');
+  rect.fire('pointerdown');
+  assert.deepEqual(seen, ['二', '双击']);
+  assert.equal(rect.listeners.click.length, 1);
+  assert.deepEqual(rect.attrs, {});
+  root.render(h('rect', {}));
+  rect.fire('click');
+  assert.equal(seen.length, 2, '拿掉的处理函数不再触发');
+});
+
+test('先后：中途冒出来的节点插在该在的位置，包括组件里的', () => {
+  const { container, root } = page();
+  let show;
+  const Maybe = () => {
+    const [on, set] = useState(false);
+    show = set;
+    return on ? [h('rect', { id: 'b' }), h('rect', { id: 'c' })] : null;
+  };
+  const view = (first) => h('g', null, first && h('rect', { id: 'a' }), h(Maybe), h('rect', { id: 'd' }));
+  root.render(view(false));
+  const g = container.childNodes[0];
+  assert.equal(g.ids, 'd');
+  show(true);
+  flush();
+  assert.equal(g.ids, 'bcd');
+  root.render(view(true));
+  assert.equal(g.ids, 'abcd');
+});
+
+test('先后：带 key 的节点换了顺序，文档里跟着换；提到最上面只挪那一个', () => {
+  const { doc, container, root } = page();
+  const view = (order) => h('g', null, [...order].map((id) => h('rect', { key: id, id })), h('rect', { id: 'z' }));
+  root.render(view('abcd'));
+  const g = container.childNodes[0];
+  assert.equal(g.ids, 'abcdz');
+  doc.inserts.length = 0;
+  root.render(view('bcda'));
+  assert.equal(g.ids, 'bcdaz');
+  assert.deepEqual(doc.inserts, ['a']);
+  root.render(view('dcxab'));
+  assert.equal(g.ids, 'dcxabz');
+  root.render(view('ba'));
+  assert.equal(g.ids, 'baz');
+});
+
+test('Suspense：内容回来时接回 fallback 让出的位置，不是末尾', async () => {
+  const { container, root } = page();
+  let done;
+  const ready = new Promise((r) => { done = r; });
+  const Late = () => h('rect', { id: suspend('svg-test-late', () => ready) });
+  suspend.clear('svg-test-late');
+  root.render(h('g', null, h('rect', { id: 'a' }), h(Suspense, { fallback: h('rect', { id: '?' }) }, h(Late)), h('rect', { id: 'z' })));
+  const g = container.childNodes[0];
+  assert.equal(g.ids, 'a?z');
+  done('m');
+  await new Promise((r) => setTimeout(r, 0));
+  flush();
+  assert.equal(g.ids, 'amz');
+});
+
+test('useGsap：挂载后跑，deps 变了再跑，卸载时撤销', () => {
+  const { root } = page();
+  const log = [];
+  const Dot = ({ on }) => {
+    useGsap(() => {
+      log.push(`跑 ${on}`);
+      return () => log.push(`撤 ${on}`);
+    }, [on]);
+    return h('circle', {});
+  };
+  root.render(h(Dot, { on: false }));
+  root.render(h(Dot, { on: false }));
+  root.render(h(Dot, { on: true }));
+  assert.deepEqual(log, ['跑 false', '跑 true']);
+  root.unmount();
+  assert.deepEqual(log.slice(2).sort(), ['撤 false', '撤 true']);
+});
+
+test('SVG 入口不引 three，3D 入口不引 gsap', () => {
+  const reach = (entry) => {
+    const seen = new Set(), bare = new Set();
+    const walk = (url) => {
+      if (seen.has(url.href)) return;
+      seen.add(url.href);
+      for (const [, spec] of readFileSync(url, 'utf8').matchAll(/from\s+'([^']+)'/g)) {
+        if (spec.startsWith('.')) walk(new URL(spec, url));
+        else bare.add(spec.split('/')[0]);
+      }
+    };
+    walk(new URL(entry, import.meta.url));
+    return [...bare];
+  };
+  assert.deepEqual(reach('../src/svg/index.js'), ['gsap']);
+  assert.deepEqual(reach('../src/index.js'), ['three']);
+});

@@ -1,12 +1,17 @@
-// 协调器：元素树 → 实例树 → three 场景图。同步递归，状态更新按微任务合批。
+// 协调器：元素树 → 实例树 → 宿主对象（three 场景图、SVG 节点……）。同步递归，状态更新按微任务合批。
+// 它不认识任何一种宿主，全靠根带进来的 root.host：
+//   createObject(type, props)、needsRecreate(prev, next, type)、applyProps(inst, prev, next)、
+//   attach(inst, before)、disposeObject(inst, owned)；ordered 为真表示兄弟先后有意义（SVG 的叠放次序）。
 import { Fragment, h, isElement } from './element.js';
-import { EMPTY, applyProps, attach, createObject, disposeObject, needsRecreate } from './host.js';
+
+/** 首次挂载时的"上一份属性" */
+export const EMPTY = Object.freeze({});
 
 export const Suspense = { $$kind: 'suspense' };
 export const ErrorBoundary = { $$kind: 'error' };
 const Portal = { $$kind: 'portal' };
 
-/** 把子树渲染进任意 three 对象（比如另一个场景、某个已有的 Object3D） */
+/** 把子树渲染进别的宿主容器（另一个场景、某个已有的 Object3D、页面上另一个节点） */
 export const createPortal = (children, container) => h(Portal, { container }, children);
 
 let current = null;
@@ -165,7 +170,7 @@ function renderComponent(inst) {
 }
 
 // ---- Suspense：槽位 0 是内容，槽位 1 是 fallback ----
-// 挂起时内容子树不卸载（组件状态保留），只把它最外层的 three 对象从场景上摘下来，换上 fallback。
+// 挂起时内容子树不卸载（组件状态保留），只把它最外层的宿主对象摘下来，换上 fallback。
 function suspendOn(inst, promise) {
   if (!inst.suspended) {
     // fallback 里的组件挂起，归更外层的边界管
@@ -212,7 +217,40 @@ function hideHost(inst) {
 }
 function place(inst) {
   hideHost(inst);
-  if (!isHidden(inst)) attach(inst);
+  if (isHidden(inst)) return;
+  const { host } = inst.root;
+  host.attach(inst, host.ordered ? hostAfter(inst) : null);
+}
+
+// ---- 兄弟先后（只有 host.ordered 的宿主才用）----
+function firstHost(inst) {
+  if (!inst || inst.type === Portal) return null; // Portal 的内容在别的容器里
+  if (inst.obj) return inst.attached ? inst.obj : null;
+  for (const c of inst.children) {
+    const found = firstHost(c);
+    if (found) return found;
+  }
+  return null;
+}
+
+// 同一个宿主父级里，排在 inst 后面的第一个已上场的对象；没有就是 null（接到末尾）
+function hostAfter(inst) {
+  for (let node = inst, p = inst.parent; p; node = p, p = p.parent) {
+    const kids = p.children;
+    for (let i = kids.indexOf(node) + 1; i < kids.length; i++) {
+      const found = firstHost(kids[i]);
+      if (found) return found;
+    }
+    if (p.obj || p.type === Portal) break; // 再往上就是别的宿主父级了
+  }
+  return null;
+}
+
+// 复用的子节点换了先后：从后往前，把它们最外层的对象各自接回该在的位置
+function reorder(parent) {
+  const tops = [];
+  for (const c of parent.children) eachTopHost(c, (inst) => { if (inst.attached) tops.push(inst); });
+  for (let i = tops.length - 1; i >= 0; i--) parent.root.host.attach(tops[i], hostAfter(tops[i]));
 }
 
 function renderSuspense(inst) {
@@ -292,19 +330,20 @@ function reconcileChildren(parent, raw, hostParent) {
   const old = parent.children;
   const slot = new Array(next.length).fill(null);
   const used = new Set();
-  let keyed = null;
+  let keyed = null, last = -1, moved = false;
 
   // 1. 配对：有 key 按 key，没 key 按位置；类型不同不复用
   for (let i = 0; i < next.length; i++) {
     const v = next[i];
     if (!v) continue;
-    let m = null;
+    let m = null, at = i;
     if (v.key != null) {
       if (!keyed) {
         keyed = new Map();
-        for (const o of old) if (o && o.key != null) keyed.set(o.key, o);
+        old.forEach((o, j) => { if (o && o.key != null) keyed.set(o.key, j); });
       }
-      m = keyed.get(v.key);
+      at = keyed.get(v.key);
+      m = old[at];
     } else {
       const o = old[i];
       if (o && o.key == null) m = o;
@@ -312,6 +351,8 @@ function reconcileChildren(parent, raw, hostParent) {
     if (m && m.type === v.type && !used.has(m)) {
       used.add(m);
       slot[i] = m;
+      if (at < last) moved = true; // 带 key 的复用实例排到了原本在它前面的实例之后
+      else last = at;
     }
   }
   // 2. 先卸载没配上的（同一个 attach 槽位换对象时，旧的要先让出来）
@@ -324,6 +365,7 @@ function reconcileChildren(parent, raw, hostParent) {
     if (slot[i]) update(slot[i], v, slot, i);
     else mount(v, parent, hostParent, slot, i);
   }
+  if (moved && parent.root.host.ordered) reorder(parent);
 }
 
 function mount(v, parent, hostParent, slot, i) {
@@ -335,9 +377,9 @@ function mount(v, parent, hostParent, slot, i) {
   };
   slot[i] = inst;
   if (typeof t === 'string') {
-    inst.obj = createObject(t, v.props);
+    inst.obj = inst.root.host.createObject(t, v.props);
     inst.obj.__qi = inst;
-    applyProps(inst, EMPTY, v.props);
+    inst.root.host.applyProps(inst, EMPTY, v.props);
     place(inst);
     reconcileChildren(inst, v.props.children, inst.obj);
     setRef(v.props.ref, inst.obj);
@@ -362,7 +404,7 @@ function update(inst, v, slot, i) {
   const prev = inst.props;
   const t = inst.type;
   if (typeof t === 'string') {
-    if (needsRecreate(prev, v.props, t)) {
+    if (inst.root.host.needsRecreate(prev, v.props, t)) {
       // shortcut: args 变了整棵子树重挂（子组件状态会丢）；常变的量放普通 prop，别放 args
       unmount(inst);
       mount(v, inst.parent, inst.hostParent, slot, i);
@@ -370,7 +412,7 @@ function update(inst, v, slot, i) {
     }
     inst.props = v.props;
     inst.vnode = v;
-    applyProps(inst, prev, v.props);
+    inst.root.host.applyProps(inst, prev, v.props);
     if (prev.attach !== v.props.attach && typeof v.props.attach !== 'function') place(inst);
     reconcileChildren(inst, v.props.children, inst.obj);
     if (prev.ref !== v.props.ref) {
@@ -425,15 +467,14 @@ function unmount(inst) {
     setRef(inst.props.ref, null);
     if (owned) {
       hideHost(inst);
-      inst.root.interactive.delete(obj);
       delete obj.__qi;
     }
-    disposeObject(inst);
+    inst.root.host.disposeObject(inst, owned);
     inst.root.invalidate();
   }
 }
 
-/** 建一棵挂在 container（three 对象）下的实例树。root 需提供 invalidate() 和 interactive:Set */
+/** 建一棵挂在 container（宿主对象）下的实例树。root 需提供 host（见文件开头）和 invalidate() */
 export function createTree(root, container) {
   // 根本身是一个没有 fallback 的 Suspense：没人接的挂起由它兜底
   const inst = {

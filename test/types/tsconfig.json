@@ -4,8 +4,9 @@
     "jsx": "react-jsx", "jsxImportSource": "qi3d", "lib": ["ES2022", "DOM"], "skipLibCheck": false,
     "paths": {
       "qi3d": ["../../types/index.d.ts"], "qi3d/kit": ["../../types/kit.d.ts"],
-      "qi3d/jsx-runtime": ["../../types/jsx-runtime.d.ts"], "qi3d/jsx-dev-runtime": ["../../types/jsx-runtime.d.ts"]
+      "qi3d/jsx-runtime": ["../../types/jsx-runtime.d.ts"], "qi3d/jsx-dev-runtime": ["../../types/jsx-runtime.d.ts"],
+      "qi3d/svg": ["../../types/svg.d.ts"], "qi3d/svg/jsx-runtime": ["../../types/svg-jsx-runtime.d.ts"], "qi3d/svg/jsx-dev-runtime": ["../../types/svg-jsx-runtime.d.ts"]
     }
   },
-  "include": ["sample.tsx", "../../types/*.d.ts"]
+  "include": ["sample.tsx", "svg.tsx", "../../types/*.d.ts"]
 }

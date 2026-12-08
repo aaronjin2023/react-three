@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务沙盘 · 砌 qi3d</title>
+<link rel="stylesheet" href="../demo.css">
+<style>
+/* 这一页自己的皮：木桌上的纸片。控件都是米色纸卡，压一点影子，不透明 */
+body.desk {
+  --paper: #f6efe0; --ink: #2a2622; --muted: rgba(42, 38, 34, 0.7); --line: rgba(42, 38, 34, 0.16); --chip: #f6efe0; --brick: #b5533c;
+  background: #dccfb9;
+}
+.desk .hud, .desk .hint, .desk .bar, .desk .strip, .desk .drawer, .desk #notice {
+  background: var(--paper); box-shadow: 0 1px 2px rgba(60, 40, 20, 0.28), 0 8px 22px rgba(60, 40, 20, 0.2);
+}
+.desk .hud { padding: 13px 18px 15px; border-radius: 4px; max-width: min(372px, calc(100vw - 48px)); }
+.desk .hud h1 { margin: 10px 0 5px; font-size: 26px; }
+.desk .hud p { font-size: 12.5px; line-height: 1.6; }
+.desk .hint { padding: 9px 12px; border-radius: 4px; }
+
+/* 底下一摞：选中任务的编辑条在上，常驻的工具条在下 */
+.dock { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.dock > * { pointer-events: auto; }
+.desk .bar, .desk .strip { position: static; transform: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 6px; border: 0; border-radius: 10px; max-width: 100%; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.desk .strip[hidden], .desk .drawer[hidden] { display: none; }
+.desk .strip { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+.desk button { font-family: var(--sans); }
+.desk .bar button, .desk .strip > button { appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer; font: 600 13px/1 var(--sans); padding: 9px 12px; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+.desk .bar button:hover, .desk .strip > button:hover { background: var(--line); }
+.desk .bar button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.desk .bar button[type="submit"] { background: var(--brick); color: #fff8ea; }
+.desk .bar button[type="submit"]:hover { background: #a04730; }
+.desk .strip #remove { color: #9a2f20; }
+.desk .strip #close { font-size: 18px; padding: 7px 10px; }
+
+.desk input[type="text"], .desk select {
+  font: 500 13px/1.2 var(--sans); color: var(--ink); background: #fffaf0; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; min-width: 0;
+}
+.desk input[type="text"] { width: 190px; }
+.desk input::placeholder { color: var(--muted); }
+.desk :is(button, input, select):focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+
+.cap { font: 500 11px/1 var(--mono); letter-spacing: 0.06em; color: var(--muted); padding-left: 6px; }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(42, 38, 34, 0.08); }
+.seg button { appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer; font: 600 12px/1 var(--sans); padding: 7px 10px; border-radius: 6px; white-space: nowrap; }
+.seg button:hover { background: var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+
+.drawer { position: fixed; right: 24px; top: 96px; width: 264px; max-height: calc(100vh - 250px); overflow: auto; padding: 6px 10px 10px; border-radius: 6px; }
+.drawer h2 { margin: 12px 4px 4px; font: 500 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--muted); }
+.drawer ul { list-style: none; margin: 0; padding: 0; }
+.drawer li button { appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer; width: 100%; text-align: left; font: 500 13px/1.35 var(--sans); padding: 6px 6px; border-radius: 5px; display: flex; align-items: baseline; gap: 8px; }
+.drawer li button:hover { background: var(--line); }
+.drawer li button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.drawer #reset { appearance: none; margin-top: 12px; width: 100%; border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: pointer; font: 500 12px/1 var(--sans); padding: 9px; border-radius: 5px; }
+.drawer #reset:hover { color: var(--ink); border-color: var(--ink); }
+
+#notice { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 9px 14px; border-radius: 6px; font: 600 13px/1.4 var(--sans); color: #8a2f20; }
+#notice:empty { display: none; }
+
+@media (max-width: 640px) {
+  .desk .hud p { display: none; }
+  .desk input[type="text"] { width: 130px; }
+  .drawer { right: 12px; left: 12px; width: auto; top: 84px; }
+}
+</style>
+</head>
+<body class="demo desk">
+<div id="stage"></div>
+<header class="hud">
+  <a href="../">← 砌 qi3d</a>
+  <h1>任务沙盘</h1>
+  <p>一个任务一块木块，三个托盘是待办、进行中、完成。木块摆在哪由 store 里的一个数组决定，拖动就是改这个数组；改动存在这个浏览器里。源码 <code>examples/07-board/main.tsx</code>。</p>
+</header>
+<div class="hint">拖木块换托盘、调顺序<br>点一下选中 · 木块越高越要紧<br>拖空白处转视角 · 滚轮缩放</div>
+<div id="notice" role="status"></div>
+
+<aside class="drawer" id="list" aria-label="任务清单" hidden>
+  <div id="groups"></div>
+  <button type="button" id="reset">恢复示例数据</button>
+</aside>
+
+<div class="dock">
+  <div class="strip" id="editor" role="group" aria-label="选中的任务" hidden>
+    <input type="text" id="edit-title" maxlength="40" aria-label="标题">
+    <select id="edit-project" aria-label="项目"></select>
+    <span class="cap" id="cap-priority">优先级</span>
+    <span class="seg" id="edit-priority" role="group" aria-labelledby="cap-priority"></span>
+    <span class="cap" id="cap-status">放在</span>
+    <span class="seg" id="edit-status" role="group" aria-labelledby="cap-status"></span>
+    <button type="button" id="remove">删除</button>
+    <button type="button" id="close" aria-label="取消选中">×</button>
+  </div>
+  <form class="bar" id="new">
+    <input type="text" id="new-title" maxlength="40" placeholder="新任务…" aria-label="新任务的标题" autocomplete="off">
+    <select id="new-project" aria-label="新任务的项目"></select>
+    <button type="submit">添加</button>
+    <span class="sep"></span>
+    <span id="filters" role="group" aria-label="只看某个项目" style="display:contents"></span>
+    <span class="sep"></span>
+    <button type="button" id="toggle-list" aria-pressed="false" aria-controls="list">清单</button>
+    <span class="stat" id="stats"></span>
+  </form>
+</div>
+<script type="module" src="../dist/07-board/main.js"></script>
+</body>
+</html>

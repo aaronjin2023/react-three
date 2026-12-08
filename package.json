@@ -1,7 +1,7 @@
 {
   "name": "qi3d",
   "version": "0.1.0",
-  "description": "砌：基于 three.js、理念与 React 一致的声明式 3D 场景框架",
+  "description": "砌：理念与 React 一致的声明式场景框架，宿主可以是 three.js（3D）或 SVG",
   "type": "module",
   "license": "MIT",
   "main": "./src/index.js",
@@ -22,6 +22,18 @@
     "./jsx-dev-runtime": {
       "types": "./types/jsx-runtime.d.ts",
       "default": "./src/jsx-dev-runtime.js"
+    },
+    "./svg": {
+      "types": "./types/svg.d.ts",
+      "default": "./src/svg/index.js"
+    },
+    "./svg/jsx-runtime": {
+      "types": "./types/svg-jsx-runtime.d.ts",
+      "default": "./src/svg/jsx-runtime.js"
+    },
+    "./svg/jsx-dev-runtime": {
+      "types": "./types/svg-jsx-runtime.d.ts",
+      "default": "./src/svg/jsx-dev-runtime.js"
     }
   },
   "files": [
@@ -31,16 +43,23 @@
   ],
   "scripts": {
     "test": "node --test",
-    "typecheck": "tsc -p test/types",
+    "typecheck": "tsc -p test/types && tsc -p examples",
     "dev": "node scripts/examples.mjs --serve",
     "build": "node scripts/examples.mjs"
   },
   "peerDependencies": {
+    "gsap": ">=3.11.0",
     "three": ">=0.160.0"
+  },
+  "peerDependenciesMeta": {
+    "gsap": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
+    "gsap": "^3.15.1",
     "three": "^0.187.0",
     "typescript": "^7.0.2"
   }

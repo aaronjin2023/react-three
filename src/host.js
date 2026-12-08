@@ -1,5 +1,6 @@
-// 宿主层：把元素的 type / props 落到 three 对象上。
+// three 宿主：把元素的 type / props 落到 three 对象上。协调器通过 root.host 调这里的函数。
 import * as THREE from 'three';
+import { EMPTY } from './reconciler.js';
 
 const extra = Object.create(null);
 
@@ -84,8 +85,6 @@ function setHandler(inst, name, fn) {
   else inst.root.interactive.delete(inst.obj);
 }
 
-export const EMPTY = Object.freeze({});
-
 // 内联数组每次渲染都是新引用；内容没变就当没变，否则会把 useFrame、相机控制改出来的值写回去
 export const sameValue = (a, b) =>
   a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Object.is(v, b[i])));
@@ -144,7 +143,9 @@ export function attach(inst) {
   inst.root.invalidate();
 }
 
-export function disposeObject(inst) {
+/** owned：对象还归这个实例管（没被另一个 <primitive> 接手），才把它从可拾取名单里拿掉 */
+export function disposeObject(inst, owned) {
   const obj = inst.obj;
+  if (owned) inst.root.interactive.delete(obj);
   if (inst.type !== 'primitive' && inst.props.dispose !== null && typeof obj.dispose === 'function') obj.dispose();
 }

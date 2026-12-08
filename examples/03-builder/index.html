@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>积木 · 砌 qi3d</title>
+<link rel="stylesheet" href="../demo.css">
+</head>
+<body class="demo">
+<div id="stage"></div>
+<header class="hud">
+  <a href="../">← 砌 qi3d</a>
+  <h1>积木</h1>
+  <p>场景由一个数组决定：点一下往数组里加一项，就多一块。点地面或积木的面来砌，右键（或按住 Shift 点）拆掉。源码 <code>examples/03-builder/main.tsx</code>。</p>
+</header>
+<div class="hint">左键砌 · 右键拆<br>拖动旋转 · 滚轮缩放</div>
+<div class="bar"><span id="palette" style="display:contents"></span><span class="sep"></span><span class="stat" id="count">0 块</span><button id="clear">清空</button></div>
+<script type="module" src="../dist/03-builder/main.js"></script>
+</body>
+</html>

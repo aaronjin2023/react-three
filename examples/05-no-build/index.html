@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不用构建 · 砌 qi3d</title>
+<link rel="stylesheet" href="../demo.css">
+</head>
+<body class="demo dark">
+<div id="stage"></div>
+<header class="hud">
+  <a href="../">← 砌 qi3d</a>
+  <h1>不用构建</h1>
+  <p>这一页没有打包步骤：<code>&lt;script type="importmap"&gt;</code> 直接指到源码，用 <code>tags</code> 写法代替 JSX。右键看页面源码就是全部。</p>
+</header>
+<div class="hint">悬停行星 · 拖动旋转</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../node_modules/three/build/three.module.js",
+    "three/addons/": "../../node_modules/three/examples/jsm/",
+    "qi3d": "../../src/index.js",
+    "qi3d/kit": "../../src/kit/index.js"
+  }
+}
+</script>
+<script type="module">
+// 不用任何构建工具：import map 指到源码，用 tags 代替 JSX。
+import { createRoot, tags, h, useState } from 'qi3d';
+import { Label, OrbitControls, Sphere, Spin } from 'qi3d/kit';
+
+const { group, mesh, ringGeometry, meshBasicMaterial, pointLight, ambientLight, color } = tags;
+
+const PLANETS = [
+  { name: '水', radius: 1.6, size: 0.12, speed: 1.6, tint: '#b9b2a2' },
+  { name: '金', radius: 2.3, size: 0.2, speed: 1.1, tint: '#f2b134' },
+  { name: '地', radius: 3.2, size: 0.22, speed: 0.8, tint: '#2f5bea' },
+  { name: '火', radius: 4.1, size: 0.16, speed: 0.6, tint: '#e5482d' },
+  { name: '木', radius: 5.6, size: 0.5, speed: 0.3, tint: '#d9a877' },
+];
+
+function Planet({ name, radius, size, speed, tint }) {
+  const [hovered, setHovered] = useState(false);
+  return group(
+    mesh({ 'rotation-x': -Math.PI / 2 },
+      ringGeometry({ args: [radius - 0.008, radius + 0.008, 128] }),
+      meshBasicMaterial({ color: '#f3f1ea', transparent: true, opacity: hovered ? 0.6 : 0.16 })),
+    h(Spin, { speed },
+      h(Sphere, {
+        args: [size, 32, 16], position: [radius, 0, 0], color: tint, roughness: 0.7, scale: hovered ? 1.4 : 1,
+        onPointerOver: (e) => { e.stopPropagation(); setHovered(true); },
+        onPointerOut: () => setHovered(false),
+      }),
+      hovered && h(Label, { text: name, position: [radius, size + 0.45, 0], size: 0.3 })),
+  );
+}
+
+createRoot(document.getElementById('stage'), { camera: { position: [0, 6, 10], fov: 40 } }).render([
+  color({ attach: 'background', args: ['#0c0f16'] }),
+  ambientLight({ intensity: 0.15 }),
+  pointLight({ intensity: 60, color: '#fff1d6' }),
+  h(OrbitControls, { maxDistance: 30, minDistance: 4 }),
+  h(Sphere, { args: [0.8, 48, 24], material: meshBasicMaterial({ color: '#ffd27a' }) }),
+  PLANETS.map((p) => h(Planet, { key: p.name, ...p })),
+]);
+</script>
+</body>
+</html>

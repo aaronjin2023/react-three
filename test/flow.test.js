@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   STEPS, approve, backOf, createFlow, describe, locked, modesOf, pause, progress, reject, reset, sanitizeModes, setMode, start, stepOnce,
   stepState, tick, travelSeconds,
-} from '../examples/src/flow-model.js';
+} from '../examples/08-flow/model.ts';
 
 const at = (s) => s.steps[s.at]?.id;
 const states = (s) => s.steps.map((_, i) => stepState(s, i));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { useGame } from '../examples/src/styles/host/game.js';
-import { rng, smooth } from '../examples/src/styles/host/math.js';
+import { useGame } from '../examples/09-styles/host/game.ts';
+import { rng, smooth } from '../examples/09-styles/host/math.ts';
 
 const { begin, progress, lose, miss, notice, hint } = useGame.getState().actions;
 const look = () => {
