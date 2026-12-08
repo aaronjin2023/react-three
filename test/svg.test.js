@@ -2,11 +2,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Suspense, createRoot, flush, h, suspend, useGsap, useState } from '../src/svg/index.js';
+import { gsap } from 'gsap';
+import { Suspense, createRoot, flush, h, suspend, useState } from '../src/svg/index.js';
+import { Draw, Motion, useGsap, useHover } from '../src/svg/kit/index.js';
 
 class Node {
   constructor(doc, tag, ns) {
     Object.assign(this, { ownerDocument: doc, tagName: tag, namespaceURI: ns, childNodes: [], parentNode: null, attrs: {}, listeners: {}, text: '' });
+    Object.assign(this, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, svgOrigin: '' }); // 假节点不是真元素，GSAP 把这几样当普通属性来补
     const css = {};
     this.style = new Proxy(css, { get: (_, k) => (k === 'setProperty' ? (name, v) => void (css[name] = v) : css[k]) });
   }
@@ -29,6 +32,7 @@ class Node {
     this.parentNode = null;
   }
   setAttribute(k, v) { this.attrs[k] = v; this.ownerDocument.writes.push(k); }
+  getAttribute(k) { return this.attrs[k] ?? null; }
   removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
   fire(type, event = {}) { for (const fn of this.listeners[type] ?? []) fn(event); }
@@ -163,7 +167,84 @@ test('useGsap：挂载后跑，deps 变了再跑，卸载时撤销', () => {
   assert.deepEqual(log.slice(2).sort(), ['撤 false', '撤 true']);
 });
 
-test('SVG 入口不引 three，3D 入口不引 gsap', () => {
+const finish = (node) => gsap.getTweensOf(node).forEach((t) => t.progress(1));
+
+test('Motion：出场直接在目标上，目标变了才补过去，没变不重来', () => {
+  const { container, root } = page();
+  const view = (x, extra) => h(Motion, { x, scale: 1, duration: 0.3, ease: 'back.out(2)', id: 'm', ...extra });
+  root.render(view(10));
+  const g = container.childNodes[0];
+  assert.equal(g.tagName, 'g');
+  assert.deepEqual([g.x, g.scale, g.attrs.id], [10, 1, 'm']);
+  assert.equal(g.svgOrigin, '0 0', '支点定在 <g> 自己的原点');
+  assert.equal(gsap.getTweensOf(g).length, 0, '没给 initial 就没有入场动画');
+  root.render(view(10, { class: 'hot' }));
+  assert.equal(gsap.getTweensOf(g).length, 0, '目标没变，不起补间');
+  root.render(view(120));
+  const [tween] = gsap.getTweensOf(g);
+  assert.deepEqual([tween.vars.x, tween.vars.duration, tween.vars.ease], [120, 0.3, 'back.out(2)']);
+  assert.equal('svgOrigin' in tween.vars, false, '支点只在出场时定一次');
+  assert.equal(g.x, 10, '还在路上');
+  finish(g);
+  assert.equal(g.x, 120);
+  root.unmount();
+  assert.equal(gsap.getTweensOf(g).length, 0, '卸载时补间跟着撤掉');
+});
+
+test('Motion：initial 是入场前的起点，没写到的那几样直接在目标上', () => {
+  const { container, root } = page();
+  root.render(h(Motion, { x: 40, scale: 1, initial: { scale: 0 }, delay: 0.2 }));
+  const g = container.childNodes[0];
+  assert.deepEqual([g.x, g.scale], [40, 0]);
+  assert.equal(gsap.getTweensOf(g)[0].vars.delay, 0.2);
+  finish(g);
+  assert.equal(g.scale, 1);
+  root.unmount();
+});
+
+test('Motion：系统设了"减少动态效果"就不补，直接到位', (t) => {
+  globalThis.matchMedia = (query) => ({ matches: query.includes('reduce') });
+  t.after(() => { delete globalThis.matchMedia; });
+  const { container, root } = page();
+  root.render(h(Motion, { x: 0 }));
+  root.render(h(Motion, { x: 200, duration: 2, delay: 1 }));
+  assert.equal(container.childNodes[0].x, 200);
+  root.unmount();
+});
+
+test('Draw：图形按 0..1 的长度描虚线，progress 变了把偏移补过去；initial 让它出场画一遍', (t) => {
+  // Node 里没有 window，GSAP 不启用 attr 插件（还会为此报警告），所以这里只看交给它的目标；真落到属性上在示例 10 里看
+  t.mock.method(console, 'warn', () => {});
+  const offset = (node) => gsap.getTweensOf(node).map((tween) => tween.vars.attr['stroke-dashoffset']);
+  const { container, root } = page();
+  const view = (progress) => h('g', null, h(Draw, { tag: 'circle', r: 20, progress }), h(Draw, { d: 'M0 0L9 9', initial: 0 }));
+  root.render(view(0));
+  const [ring, line] = container.childNodes[0].childNodes;
+  assert.deepEqual([ring.tagName, line.tagName], ['circle', 'path']);
+  assert.deepEqual(ring.attrs, { r: '20', pathLength: '1', 'stroke-dasharray': '1' });
+  assert.deepEqual([offset(ring), offset(line)], [[], [0]], '没给 initial 的不动，给了的从 0 画到 1');
+  root.render(view(0.75));
+  assert.deepEqual(offset(ring), [0.25]);
+  root.unmount();
+});
+
+test('useHover：指针进来是 true，出去是 false', () => {
+  const { container, root } = page();
+  const Spot = () => {
+    const [hot, bind] = useHover();
+    return h('rect', { id: hot ? 'hot' : 'cold', ...bind });
+  };
+  root.render(h(Spot));
+  const rect = container.childNodes[0];
+  rect.fire('pointerenter');
+  flush();
+  assert.equal(rect.attrs.id, 'hot');
+  rect.fire('pointerleave');
+  flush();
+  assert.equal(rect.attrs.id, 'cold');
+});
+
+test('SVG 入口不引 three 也不引 gsap，gsap 只有 SVG 的 kit 引；3D 入口不引 gsap', () => {
   const reach = (entry) => {
     const seen = new Set(), bare = new Set();
     const walk = (url) => {
@@ -177,6 +258,8 @@ test('SVG 入口不引 three，3D 入口不引 gsap', () => {
     walk(new URL(entry, import.meta.url));
     return [...bare];
   };
-  assert.deepEqual(reach('../src/svg/index.js'), ['gsap']);
+  assert.deepEqual(reach('../src/svg/index.js'), []);
+  assert.deepEqual(reach('../src/svg/kit/index.js'), ['gsap']);
   assert.deepEqual(reach('../src/index.js'), ['three']);
+  assert.deepEqual(reach('../src/kit/index.js'), ['three']);
 });

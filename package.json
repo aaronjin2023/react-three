@@ -15,6 +15,10 @@
       "types": "./types/kit.d.ts",
       "default": "./src/kit/index.js"
     },
+    "./paper": {
+      "types": "./types/paper.d.ts",
+      "default": "./src/paper/index.js"
+    },
     "./jsx-runtime": {
       "types": "./types/jsx-runtime.d.ts",
       "default": "./src/jsx-runtime.js"
@@ -27,6 +31,10 @@
       "types": "./types/svg.d.ts",
       "default": "./src/svg/index.js"
     },
+    "./svg/kit": {
+      "types": "./types/svg-kit.d.ts",
+      "default": "./src/svg/kit/index.js"
+    },
     "./svg/jsx-runtime": {
       "types": "./types/svg-jsx-runtime.d.ts",
       "default": "./src/svg/jsx-runtime.js"
@@ -34,6 +42,18 @@
     "./svg/jsx-dev-runtime": {
       "types": "./types/svg-jsx-runtime.d.ts",
       "default": "./src/svg/jsx-dev-runtime.js"
+    },
+    "./dom": {
+      "types": "./types/dom.d.ts",
+      "default": "./src/dom/index.js"
+    },
+    "./dom/jsx-runtime": {
+      "types": "./types/dom-jsx-runtime.d.ts",
+      "default": "./src/dom/jsx-runtime.js"
+    },
+    "./dom/jsx-dev-runtime": {
+      "types": "./types/dom-jsx-runtime.d.ts",
+      "default": "./src/dom/jsx-dev-runtime.js"
     }
   },
   "files": [

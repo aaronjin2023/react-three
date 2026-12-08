@@ -2,6 +2,7 @@
 // 复刻自 Game-Anything 风格包 clay-stopmotion 的示例场景（MIT）；指纹的深浅取自 Kenney 的 CC0 色卡贴图。
 import * as THREE from 'three';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'qi3d';
+import { tags } from 'qi3d/dom';
 import { Html } from 'qi3d/kit';
 import { Target, World, lerp, useImage, useNow, useRound, useTick } from '../host/index.ts';
 import type { GroupProps, MeshProps, Pack, Vec3 } from '../host/index.ts';
@@ -43,7 +44,7 @@ const turnHint = (name: string) => `轮到${name}。压模传钥匙，第三次�
 /** 指纹：一张灰度高度图上三处椭圆涡纹，各从色卡上取一格定深浅 */
 function thumbMarks(pigment: HTMLImageElement) {
   const size = 128;
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const canvas = new OffscreenCanvas(size, size);
   const g = canvas.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(pigment, 0, 0, 4, 4);
   const pigments = g.getImageData(0, 0, 4, 4).data;
@@ -68,7 +69,7 @@ function thumbMarks(pigment: HTMLImageElement) {
 
 /** 脚下的软影：中间实、往外散开的一团 */
 function softShade() {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+  const canvas = new OffscreenCanvas(64, 64);
   const g = canvas.getContext('2d')!;
   const fade = g.createRadialGradient(32, 32, 1, 32, 32, 32);
   fade.addColorStop(0, 'rgba(255,255,255,.64)');
@@ -180,15 +181,7 @@ function Contact({ at, size }: { at: Vec3; size: [rx: number, rz: number] }) {
 
 /** 脚边的名牌；轮到谁，谁的名牌换成强调色。提示语已经报了轮到谁，名牌不再给读屏念一遍 */
 function Nameplate({ name, turn, ...props }: { name: string; turn: boolean } & GroupProps) {
-  const badge = useMemo(() => {
-    const span = document.createElement('span');
-    span.className = 'keeper-name';
-    span.setAttribute('aria-hidden', 'true');
-    span.textContent = name;
-    return span;
-  }, [name]);
-  useEffect(() => { badge.toggleAttribute('data-turn', turn); });
-  return <Html element={badge} {...props} />;
+  return <Html {...props}>{tags.span({ class: 'keeper-name', 'aria-hidden': 'true', 'data-turn': turn }, name)}</Html>;
 }
 
 function Keeper({ i, round }: { i: number; round: Round }) {

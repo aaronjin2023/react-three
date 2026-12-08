@@ -289,7 +289,7 @@ function Port({ port, active, complete, disabled, onPress }: { port: Terminal; a
 function useSilhouette(src: string, size: number, color: string) {
   const image = useImage(src);
   return useMemo(() => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+    const canvas = new OffscreenCanvas(size, size);
     const g = canvas.getContext('2d')!;
     g.drawImage(image, 0, 0, size, size);
     g.globalCompositeOperation = 'source-in';
@@ -407,7 +407,7 @@ export default {
 .ga-button { border-color: var(--ga-mid); }
 .ga-toast { border-color: var(--ga-mid); border-inline-start-width: 4px; }
 #room { --stage-center: 49%; --stage-w: min(100cqw, 111cqh); background: var(--ga-sky); -webkit-font-smoothing: auto; }
-#stage { top: var(--stage-center); }
+#room .stage { top: var(--stage-center); }
 #identity { inset: max(12px, 4cqh) 5% auto; align-items: end; }
 #identity h1 { font-size: clamp(22px, 4cqw, 58px); line-height: 1; }
 #score { font-size: 13px; padding: 4px 8px; }

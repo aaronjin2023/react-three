@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { useEffect, useMemo, useReducer, useRef, useThree } from 'qi3d';
 import type { PointerEvent3D, QiNode } from 'qi3d';
 import { useCursor, useHover } from 'qi3d/kit';
-import { H, Pixels, Stage, Target, W, useEvent, useImage, useNow, useRound, useStill, useTick } from '../host/index.ts';
+import { H, Pixels, Stage, Target, W, useWindowEvent, useImage, useNow, useRound, useStill, useTick } from '../host/index.ts';
 import { rect } from '../host/draw.ts';
 import type { G, GroupProps, Pack, Vec3 } from '../host/index.ts';
 
@@ -121,9 +121,7 @@ const box = (g: G, x: number, y: number, w: number, h: number, role: Role) => re
 
 /** 图集是黑底白形：把白的地方变成遮罩 */
 function mask(image: HTMLImageElement) {
-  const canvas = document.createElement('canvas');
-  canvas.width = image.width;
-  canvas.height = image.height;
+  const canvas = new OffscreenCanvas(image.width, image.height);
   const g = canvas.getContext('2d')!;
   g.drawImage(image, 0, 0);
   const rgba = g.getImageData(0, 0, canvas.width, canvas.height);
@@ -133,9 +131,8 @@ function mask(image: HTMLImageElement) {
 }
 
 /** 图集里的一格染成色板里的一种颜色盖上去；x 是这一格的中线，flip 时左右翻过来 */
-function glyph(g: G, atlas: HTMLCanvasElement, id: number, x: number, y: number, role: Role, flip = false) {
-  const cel = document.createElement('canvas');
-  cel.width = cel.height = CEL;
+function glyph(g: G, atlas: OffscreenCanvas, id: number, x: number, y: number, role: Role, flip = false) {
+  const cel = new OffscreenCanvas(CEL, CEL);
   const c = cel.getContext('2d')!;
   c.drawImage(atlas, id % 20 * CEL, Math.floor(id / 20) * CEL, CEL, CEL, 0, 0, CEL, CEL);
   c.globalCompositeOperation = 'source-in';
@@ -191,7 +188,7 @@ function useDrive() {
   useTick((t) => {
     if (walk.goal && (t - walk.at) * 1000 >= PACE_MS) dispatch({ type: 'stride', t, still });
   });
-  useEvent(document, 'keydown', (event) => {
+  useWindowEvent('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const action = KEYS[event.key];
     // 焦点在按钮上时空格归那个按钮
@@ -246,7 +243,7 @@ const Flat = ({ at: [x, y, z = 0], size: [w, h], role }: { at: [x: number, y: nu
 );
 
 /** 闸门：两根柱子一道横梁，横杆落着挡路、抬起放行；撞上去时左边多三道短线 */
-function Gate({ atlas, open, bumped }: { atlas: HTMLCanvasElement; open: boolean; bumped: boolean }) {
+function Gate({ atlas, open, bumped }: { atlas: OffscreenCanvas; open: boolean; bumped: boolean }) {
   const x = footX(GATE);
   return (
     <>
@@ -269,7 +266,7 @@ function Gate({ atlas, open, bumped }: { atlas: HTMLCanvasElement; open: boolean
 }
 
 /** 一株灯果：盆、茎、枝叶一直在；果子采走后只剩空枝，刚采下的那一下迸三点亮光 */
-function Crop({ atlas, tile, picked, fresh }: { atlas: HTMLCanvasElement; tile: number; picked: boolean; fresh: boolean }) {
+function Crop({ atlas, tile, picked, fresh }: { atlas: OffscreenCanvas; tile: number; picked: boolean; fresh: boolean }) {
   const x = footX(tile);
   return (
     <>
@@ -296,7 +293,7 @@ function Crop({ atlas, tile, picked, fresh }: { atlas: HTMLCanvasElement; tile: 
 }
 
 /** 灯台：两个槽记着采到几颗；没采齐就上来，槽下亮一道红；点亮后灯罩变亮，往上打一束光 */
-function Relay({ atlas, state }: { atlas: HTMLCanvasElement; state: Orchard }) {
+function Relay({ atlas, state }: { atlas: OffscreenCanvas; state: Orchard }) {
   const x = footX(RELAY);
   return (
     <>
@@ -344,7 +341,7 @@ function Cloud({ i }: { i: number }) {
 }
 
 /** 小车：三张姿势各画一遍，迈步时轮着亮；还没动过时头顶悬一个朝下的箭头 */
-function Cart({ atlas, walk }: { atlas: HTMLCanvasElement; walk: Walk }) {
+function Cart({ atlas, walk }: { atlas: OffscreenCanvas; walk: Walk }) {
   const cart = useRef<Group>(null!), cels = useRef<Group>(null!);
   const { facing, event } = walk.state;
   useTick((t, still) => {

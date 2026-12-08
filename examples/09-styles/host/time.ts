@@ -1,7 +1,7 @@
 // 时间：这一局的秒表、每帧回调、一段过程走到第几步，还有"减少动效"的开关。
 import { createContext, useContext, useEffect, useFrame, useState, useThree } from 'qi3d';
 
-/** 减少动效的开关，由画廊最外层提供（见 ../main.tsx） */
+/** 减少动效的开关，由画廊最外层提供（见 gallery.tsx） */
 export const Still = createContext(false);
 
 /** 为真时别动：场景直接停在落定的姿势 */
@@ -11,11 +11,11 @@ export const useStill = () => useContext(Still);
 export function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);
   useEffect(() => {
-    const list = matchMedia(query);
-    const sync = () => setMatches(list.matches);
+    const media = matchMedia(query);
+    const sync = () => setMatches(media.matches);
     sync();
-    list.addEventListener('change', sync);
-    return () => list.removeEventListener('change', sync);
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
   }, [query]);
   return matches;
 }

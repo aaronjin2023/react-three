@@ -45,9 +45,7 @@ function Sheet({ box: [x, y, w, h], map, z = 0, opacity = 1, ...props }: SheetPr
 /** 一张对着 box 的画布和它的贴图。g 用的就是 box 所在的那套坐标；res 是每个舞台像素画几个点 */
 function useCanvas([x, y, w, h]: Box, res: number, pixel: boolean) {
   const canvas = useMemo(() => {
-    const element = document.createElement('canvas');
-    element.width = Math.ceil(w * res);
-    element.height = Math.ceil(h * res);
+    const element = new OffscreenCanvas(Math.ceil(w * res), Math.ceil(h * res));
     const g = element.getContext('2d')!;
     g.scale(res, res);
     g.translate(-x, -y);

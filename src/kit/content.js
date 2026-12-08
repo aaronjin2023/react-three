@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { h } from '../element.js';
 import { useEffect, useFrame, useMemo, useRef, useThree } from '../hooks.js';
+import { createRoot as createPage } from '../dom/root.js';
 
 /**
  * 场景里的文字（画在 canvas 贴图上，不需要字体文件）。size 是世界单位的字高。
@@ -50,12 +51,13 @@ export function Label({
 const projected = new THREE.Vector3();
 
 /**
- * 跟着 3D 位置走的网页元素（气泡、名牌、按钮）。内容用 text 给纯文字，或用 element 给一个现成的 DOM 节点。
+ * 跟着 3D 位置走的网页元素（气泡、名牌、按钮）。内容三选一：children 写页面组件（由 qi3d/dom 渲染进浮层），
+ * text 给纯文字，element 给一个现成的 DOM 节点。context 不跨进 children，要带的数据走属性或 store。
  * 默认不拦截鼠标；interactive 打开后浮层自己接收点击。
  */
-export function Html({ text, element, className, style, center = true, interactive = false, ...props }) {
+export function Html({ text, element, children, className, style, center = true, interactive = false, ...props }) {
   const { canvas } = useThree();
-  const ref = useRef();
+  const ref = useRef(), page = useRef();
   const el = useMemo(() => (typeof document === 'undefined' ? null : document.createElement('div')), []);
 
   useEffect(() => {
@@ -70,9 +72,18 @@ export function Html({ text, element, className, style, center = true, interacti
     el.className = className ?? '';
     el.style.cssText = `position:absolute;left:0;top:0;will-change:transform;pointer-events:${interactive ? 'auto' : 'none'}`;
     Object.assign(el.style, style);
+    if (children != null) {
+      (page.current ??= createPage(el)).render(children);
+      return;
+    }
+    if (page.current) { // 内容从组件换成了文字或节点
+      page.current.unmount();
+      page.current = null;
+    }
     if (!element) el.textContent = text ?? '';
     else if (el.firstChild !== element || el.childNodes.length > 1) el.replaceChildren(element); // 没换就别重插：重插会让里面的按钮丢焦点
   });
+  useEffect(() => () => page.current?.unmount(), []);
 
   useFrame((state) => {
     const g = ref.current;

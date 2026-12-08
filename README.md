@@ -6,8 +6,10 @@
 - three 的每个类直接就是一个标签，不用学另一套对象模型
 - 自带 3D 需要的那几样：每帧回调、射线拾取事件、资源加载挂起
 - `qi3d/kit`：布光、相机控制、形体、模型、文字、浮层、实例化、缓动，拿来就能搭
+- `qi3d/dom`：页面。按钮、面板也用组件写，3D 画面用 `<Canvas>` 放进页面的组件树，见下面的[页面](#页面)
+- `qi3d/paper`：纸模。印出来的卡片、折页、软影、微距镜头，见下面的[纸模](#纸模)
 - 不依赖 React；运行时只依赖 three。核心约一千行，可以不经构建直接在浏览器里用
-- 试验中：同一套写法换成 SVG 宿主，动效交给 GSAP，见下面的 [SVG](#svg试验)
+- 试验中：同一套写法换成 SVG 宿主，动效是建在 GSAP 上的 `Motion`、`Draw`，见下面的 [SVG](#svg试验)
 
 ```jsx
 import { createRoot, useState } from 'qi3d';
@@ -31,15 +33,27 @@ createRoot(document.body).render(
 
 ```bash
 npm install
-npm run dev        # 示例：http://localhost:5321/examples/
+npm run dev        # 边改边看示例：http://localhost:5321/dist/
 npm test           # 单元测试（Node 里跑，不需要浏览器）
 npm run typecheck  # 类型检查：类型声明自查 + 全部示例
-npm run build      # 把示例打包成静态文件 examples/dist
+npm run build      # 把示例打成静态站点 dist/（压缩过的）
 ```
 
-示例在 `examples/`：你好方块、小镇、积木、角色、不用构建、机械蜻蜓（七十来个零件的爆炸图，废土做旧，贴图全部用画布现画）、任务沙盘（桌上的 3D 看板，拖木块换托盘，数据存在浏览器本地）、流程工坊（纸模做的流程工具：一步一座纸屋，能运行、暂停、单步，到关口放行或打回）、画风图鉴（十三种画风各一个小场景，三维、2.5D、二维都有）、叠纸（第一个 SVG 示例，七张纸片点哪张哪张翻到最上面）。每个示例一个目录（`examples/01-hello/` 到 `10-svg/`）：页面是 `index.html`，代码是 TSX，入口是 `main.tsx`；任务沙盘和流程工坊各多一个 `model.ts` 放不碰 3D 的数据逻辑，方便单独测。
+示例的源码在 `examples/`，构建产物在 `dist/`，两边不混：`examples/` 里只有手写的文件，`dist/` 是照它生成的整个站点（每个 `main.tsx` 打成 `main.js`，页面、样式、模型、贴图原样拷到同一个位置），不进 git，随时可以删了重打。要看效果就开 `npm run dev`；`npm run build` 之后的 `dist/` 用任何静态服务都能看，服务要开在仓库根上、从 `/dist/` 进（"不用构建"那一页的 import map 直接指到 `src/` 和 `node_modules/`）。因为用的是 ES 模块，直接双击 `index.html` 打不开。
 
-流程工坊的纸张、折页、灯光和镜头用的是 papercraft 技能的渲染代码（作者 xikhar，MIT），原样放在 `examples/08-flow/papercraft/`；qi3d 挂在它的 three 场景里，管流程状态、状态到纸片的对应和点选。流程的步骤写在 `08-flow/model.ts` 的 `STEPS` 里，改它就换一条流程（一条路最多排 8 站）；每一步现在是按秒数计时模拟的，没有接真实任务。
+示例有：你好方块、小镇、积木、角色、不用构建、机械蜻蜓（七十来个零件的爆炸图，废土做旧，贴图全部用画布现画）、任务沙盘（桌上的 3D 看板，拖木块换托盘，数据存在浏览器本地）、流程工坊（纸模做的流程工具：一步一座纸屋，能运行、暂停、单步，到关口放行或打回）、画风图鉴（十三种画风各一个小场景，三维、2.5D、二维都有）、叠纸（SVG 示例，七张纸片点哪张哪张翻到最上面）。每个示例一个目录（`examples/01-hello/` 到 `10-svg/`）：页面是 `index.html`，代码是 TSX，入口是 `main.tsx`；任务沙盘和流程工坊各多一个 `model.ts` 放不碰 3D 的数据逻辑，方便单独测。
+
+十个示例是同一种写法：
+
+- **页面整个是组件**。`index.html` 里只有一个 `<div id="app">`；`main.tsx` 是页面的组件树（`qi3d/dom`），3D 画面是树里的一个 `<Canvas>`（叠纸是一个 `<svg>`），标题、按钮、面板是它旁边的组件（示例共用的那几个在 `examples/ui.tsx`）。没有手写的 `getElementById`、`addEventListener`。不用构建的那一页（05）也一样，只是用 `tags` 代替 JSX。
+- **简单组件各管一件事**，只认属性，自己的状态自己记（指针是不是停在上面、有没有被点大）：`02-town/parts.tsx` 的 `<House>`、`<Forest>`、`<Car>`，`03-builder/bricks.tsx` 的 `<Brick>`、`<Ground>`、`<Ghost>`，`06-dragonfly/parts.tsx` 的 `<Part>`、`<Gear>`、`<Flap>`，`07-board/parts.tsx` 的 `<Block>`、`<Tray>`，`10-svg/parts.tsx` 的 `<Paper>`。
+- **复杂场景是它们拼出来的**。拼的那一层可以有自己的状态（`<Site>` 记着指针指着哪一格），跨组件的数据从 store 读：`02-town/town.tsx`、`03-builder/bricks.tsx` 的 `<Site>`、`04-model/troupe.tsx` 的 `<Stage>`、`06-dragonfly/dragonfly.tsx`、`07-board/board.tsx`、`08-flow/yard.tsx`、`10-svg/desk.tsx`。
+- **跨组件的数据放 store**（`store.ts`；画风图鉴的是 `host/game.ts`）：页面上的按钮写它，3D 里的组件读它。要存到浏览器本地的，在 store 的动作里存。
+- **内容是数据**（`02-town/data.ts`：有哪些房子、几辆车、树林种在哪）。换一份数据就是另一个场景，组件不用动。
+
+`test/examples.test.js` 守着这几条。
+
+流程工坊的零件在 `08-flow/parts.tsx`（纸屋 `<Station>`、稿车 `<Cart>`、立牌，都只认属性），`yard.tsx` 照 store 里的流程把它们拼成一条路，`hud.tsx` 是页面上的控件；纸、折页、光和镜头都是 `qi3d/paper` 的组件。流程的步骤写在 `08-flow/model.ts` 的 `STEPS` 里，改它就换一条流程（一条路最多排 8 站）；每一步现在是按秒数计时模拟的，没有接真实任务。
 
 画风图鉴的画风、配色和小场景出自 [Game-Anything](https://github.com/HKUDS/Game-Anything)（HKUDS，MIT）的风格包，原版直接调 three.js 或画布，这里改写成 qi3d 组件；模型和贴图是 Kenney 的 CC0 素材。公用的舞台、每个画风一个文件、许可和素材来源见 `examples/09-styles/README.md`。原版的显示字体和音效没带过来。
 
@@ -211,26 +225,108 @@ import { … } from 'qi3d/kit';
 | `Motion` | 声明目标位置/旋转/缩放，过程自动平滑；`initial` 指定入场起点 |
 | `Float` `Spin` | 漂浮、自转 |
 | `Label` | 场景里的文字（canvas 贴图，不需要字体文件），默认面向相机 |
-| `Html` | 跟着 3D 位置走的网页元素 |
+| `Html` | 跟着 3D 位置走的网页元素。里面直接写页面组件（由 `qi3d/dom` 渲染），或者用 `text` 给一行字 |
 | `Instances` | 同一形体成百上千份、一次绘制；`items={[{ position, rotation, scale, color }]}` |
 | `useHover` `useCursor` `useKeyboard` | 输入小工具 |
 
+## 纸模
+
+`qi3d/paper`：立体书式的小世界。印好的卡片接在折线上，从印好的纸面上立起来，影子是软的、带颜色，一只长焦镜头从上往下看，只有一条带子是清楚的。只依赖 three 和 qi3d。
+
+```jsx
+import { PaperStage, PaperCamera, PaperLights, Lens, Ground, Popup, Card, drawnPiece, draw2 } from 'qi3d/paper';
+
+// 一件东西 = [轮廓, 怎么印]。轮廓从画里描出来：每次填色是一层剪纸
+const [outline, paint] = drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6a4a36'); draw2.rect(g, -0.2, 0, 0.4, 2);
+  g.fillStyle = ink('#7f946a'); draw2.ell(g, 0, 3, 1.6, 1.4);
+}, { w: 4, h: 5 });
+
+function Scene({ up }) {
+  return (
+    <PaperStage stock="#f2eee4" ground="#dcdad5">
+      <PaperCamera pitch={47} dist={40} target={[0, 1, 0]} />
+      <PaperLights />
+      <Lens focus={[0, 1, 0]} />
+      <Ground bounds={{ x0: -30, x1: 30, z0: -30, z1: 20 }} />
+      <Popup x={0} z={0} open={up} height={5} sway={0.5}>
+        <Card outline={outline} paint={paint} />
+      </Popup>
+    </PaperStage>
+  );
+}
+```
+
+| | |
+| --- | --- |
+| `PaperStage` | 台子：备一张纸（`stock` 纸色、`ground` 底色），把影子切到纸模用的那种，管纸声（`sound`）。别的都放在它里面 |
+| `PaperCamera` | 长焦、俯视的机位：`pitch` `dist` `target`；`fit` 窄窗口时拉远而不是裁两边；`drag` 可以拖着稍微转 |
+| `PaperLights` | 侧上方的主光（带影子）、正面补光、天光；`leak` 是影子里透出来的颜色 |
+| `Lens` | 微距镜头：`focus` 是必须清楚的点，`ease` 是它变了以后挪过去多快；其余是景深、调色、薄雾、暗角 |
+| `Ground` | 印好的地面：`draw(tools)` 往一整张纸上印，`tools` 里有水渍、撕边的色块、沿路的带子、成片的小记号 |
+| `Popup` | 折页：`open` 说立着还是躺着，过程（过冲、颤两下、合上时的一小拍）是纸自己的；`delay` `sway` `rest` `hide` |
+| `useFold(fn)` | 跟着所在折页的开合走，`fn(p)`，p 从 0 到 1 |
+| `Card` | 一张卡：`outline` + `paint`，有纸的厚度和剪口；`back` `folds` `edge` `soft` `glow` 管怎么印 |
+| `Cross` | 十字插（树、路障）：两片交叉，跟着折页张开 |
+| `BoxFold` | 盒式折的小屋：正墙、山墙、两坡屋顶，`children` 立在屋脊上 |
+| `usePrint` | 印一次给很多张卡用：`<Card outline={o} print={shared} />` |
+| `Fallers` `Puffs` `CloudShadows` | 落叶（雪、花瓣、纸屑）、烟、云影 |
+| `drawnPiece` `draw2` `shape` `fillLeaf` `fillLimb` `pathLine` `rng` `shade` `mix` `rgba` | 画印刷用的小工具 |
+
+`outline`、`paint`、`draw` 要是稳定的引用（模块里的常量或 `useMemo`），换一个就重印一遍。印刷要有画布，所以只能在浏览器里出图；没有画布的环境里卡片是素色的，结构和折页照常。
+
+画法（印刷、着色器、弹簧、纸声）来自 papercraft 技能（作者 xikhar，MIT），哪个文件搬了什么、哪些没搬，见 `src/paper/NOTICE.md`。完整的例子是 `examples/08-flow/`。
+
+## 页面
+
+`qi3d/dom`：第三个宿主，标签就是 HTML 的标签。它和 3D、SVG 用的是同一个协调器、同一套 hooks 和 store，所以一个应用可以从头到尾都是组件：3D 画面、按钮、面板，都由同一份数据驱动。
+
+```tsx
+/** @jsxImportSource qi3d/dom */
+import { Canvas, createStore } from 'qi3d';
+import { createRoot } from 'qi3d/dom';
+import { Scene } from './scene.tsx'; // 这个文件里写的是 <mesh>、<Studio> 这些
+
+const useWorld = createStore((set) => ({ night: false, toggle: () => set((s) => ({ night: !s.night })) }));
+
+function NightButton() {
+  const night = useWorld((s) => s.night);
+  return <button aria-pressed={night} onClick={useWorld((s) => s.toggle)}>{night ? '夜' : '昼'}</button>;
+}
+
+createRoot(document.getElementById('app')!).render(
+  <>
+    <Canvas class="stage" camera={{ position: [10, 9, 13], fov: 36 }}><Scene /></Canvas>
+    <NightButton />
+  </>,
+);
+```
+
+- **`<Canvas>`**（从 `qi3d` 引）：它自己是一个 `<div>`，大小由 `class` / `style` 定；`children` 画在里面的 three 渲染根上。其余属性就是 `createRoot` 的选项，只在建的时候读一次（`onPointerMissed` 随时可以换）
+- **两棵树之间**：共用同一个调度器和同一批 store；context 不跨过 `<Canvas>`，要跨的数据放 store
+- **一个文件用哪个宿主**由 `jsxImportSource` 决定，所以写 `<div>` 的文件和写 `<mesh>` 的文件是分开的；组件可以跨文件互相用
+- **文字**：字符串和数字是文本节点，可以和元素混着写（`<p>共 <b>{n}</b> 块</p>`）
+- **表单控件**：`value`、`checked`、`selected` 写的是控件现在的值，每次渲染都会对回状态；`<select value>` 等选项都在了才选
+- **事件**是浏览器原生的：`onChange` 在输入框上是失焦或回车才来，要每敲一下都来用 `onInput`
+- `<svg>` 可以直接写在里面；`class` 和 `className` 都行
+
 ## SVG（试验）
 
-同一套协调器、hooks 和 store，宿主从 three 对象换成 SVG 节点，动效交给 [GSAP](https://gsap.com)。入口是 `qi3d/svg`，它不引 three；3D 入口也不引 gsap。gsap 是可选的 peer 依赖，用 SVG 入口时自己装：`npm install gsap`。
+同一套协调器、hooks 和 store，宿主从 three 对象换成 SVG 节点。入口是 `qi3d/svg`，它不引 three 也不引别的库；动效在 `qi3d/svg/kit`，建在 [GSAP](https://gsap.com) 上。gsap 是可选的 peer 依赖，用到 kit 时自己装：`npm install gsap`。
 
 ```tsx
 /** @jsxImportSource qi3d/svg */
-import { gsap } from 'gsap';
-import { createRoot, useGsap, useRef, useState } from 'qi3d/svg';
+import { createRoot, useState } from 'qi3d/svg';
+import { Motion, useHover } from 'qi3d/svg/kit';
 
 function Dot() {
-  const ref = useRef<SVGCircleElement>(null!);
   const [on, setOn] = useState(false);
-  useGsap(() => {
-    gsap.to(ref.current, { attr: { r: on ? 60 : 30 }, ease: 'back.out(2)' });
-  }, [on]);
-  return <circle ref={ref} cx={100} cy={100} r={30} fill="#e5482d" onClick={() => setOn(!on)} />;
+  const [hot, hover] = useHover();
+  return (
+    <Motion x={on ? 150 : 50} y={100} scale={hot ? 1.2 : 1} ease="back.out(2)" onClick={() => setOn(!on)} {...hover}>
+      <circle r={30} fill="#e5482d" />
+    </Motion>
+  );
 }
 
 createRoot(document.body).render(<svg viewBox={[0, 0, 200, 200]}><Dot /></svg>);
@@ -239,11 +335,22 @@ createRoot(document.body).render(<svg viewBox={[0, 0, 200, 200]}><Dot /></svg>);
 - **标签就是 SVG 的标签**，属性原样写到元素上：`stroke-width`、`viewBox`、`aria-label`。数组用逗号连起来，`null` / `false` 是去掉这个属性，`style` 可以写对象
 - **事件是浏览器原生事件**：`on` 开头的属性接成监听（`onPointerDown` → `pointerdown`），冒泡、键盘、焦点都照 DOM 的来
 - **兄弟先后就是叠放次序**：带 `key` 的列表换了顺序，节点跟着挪，不重建，焦点也留着
-- **`useGsap(setup, deps)`**：挂载后跑 `setup`，`deps` 变了再跑一次；它建的补间和时间线在组件卸载时一起撤销。交给 GSAP 动的属性（上面的 `r`）在 JSX 里只写起点，之后不要再用 props 改它。重渲染只写变了的属性，所以两边不会互相盖
 - **一个文件用哪个宿主由 `jsxImportSource` 决定**：整个项目设成 `qi3d/svg`，或者像上面那样在文件第一行写注释。hooks 和 store 从哪个入口引都是同一份
-- 还没有的：`kit`、`useFrame`、文字和元素混排（要混排就把文字包进 `<tspan>`）
+- 还没有的：`useFrame`、文字和元素混排（要混排就把文字包进 `<tspan>`）
 
-示例是 `examples/10-svg/`。GSAP 用的是它自己的许可（免费，但不是 MIT，见 <https://gsap.com/standard-license>）；源码只通过 npm 依赖它，`examples/dist` 里打包进了一份。
+`qi3d/svg/kit` 里的东西，写法照 3D 的 kit：声明目标，过程自动补。
+
+| | |
+|---|---|
+| `Motion` | 一个 `<g>`：`x` `y` `rotation`（度）`scale` `opacity` 一变，就从当前的样子补过去；`duration` `ease` `delay` 说怎么补，`initial` 指定入场起点。几样属性要不同的节奏，就一层套一层 |
+| `Draw` | 描线：`progress` 0 是没画、1 是画完，变了就补过去；`tag` 是 `path`、`circle`、`rect` 这些能描边的图形，`initial={0}` 让它一出场画一遍 |
+| `useMotion(ref, target, options)` | 上面两个底下的 hook：让任意元素跟着 `target` 走，`target` 里是 GSAP 认识的属性（`attr: { r: 30 }` 也行） |
+| `useHover` | `const [hovered, bind] = useHover()` |
+| `useGsap(setup, deps)` | 上面这些不够用时直接写 GSAP（时间线、stagger、插件）：挂载后跑 `setup`，`deps` 变了再跑一次，它建的补间在组件卸载时一起撤销 |
+
+交给动效去动的属性，JSX 里不要再写；重渲染只写变了的属性，所以两边不会互相盖。系统设了"减少动态效果"时，`Motion`、`Draw`、`useMotion` 不做过渡，直接到位。
+
+示例是 `examples/10-svg/`：`parts.tsx` 的 `<Paper>` 是一张纸片（只认属性，样式自带，只依赖 `qi3d/svg` 的 kit，可以整个搬走用），`desk.tsx` 照 `data.ts` 的内容和 store 里的顺序把它们摆成一桌，`main.tsx` 是页面（`qi3d/dom`，里面的 `<svg>` 直接写 SVG 标签）。里面没有一行直接调 GSAP 的代码。GSAP 用的是它自己的许可（免费，但不是 MIT，见 <https://gsap.com/standard-license>）；源码只通过 npm 依赖它，构建出来的 `dist/` 里会打包进一份。
 
 ## 和 React 不一样的地方（已知取舍）
 
@@ -252,7 +359,7 @@ createRoot(document.body).render(<svg viewBox={[0, 0, 200, 200]}><Dot /></svg>);
 - **3D 里不维护兄弟顺序**：three 里子对象顺序基本不影响结果，需要严格绘制顺序时用 `renderOrder`（SVG 宿主是维护的）
 - **`args` 变化会重新挂载整棵子树**，子组件状态会丢。`args` 逐项按引用比较，里面放对象（几何、向量）时要用 `useMemo` 或模块级常量保持同一个引用
 - **`<ErrorBoundary>` 出错后内容子树会被卸载**（`<Suspense>` 不会）
-- 不支持类组件；DOM 内容不能写进 3D 树里（用 `Html` 的 `text` / `element`）
+- 不支持类组件；3D 树里的页面内容要包在 `<Html>` 里（它里面是另一棵 `qi3d/dom` 的树，context 不跨过去，要带的数据走属性或 store）
 - 类型声明覆盖公开 API 和全部 three 标签；`extend` 注册的自定义标签属性是 `any`
 
 ## 目录
@@ -267,8 +374,13 @@ src/
   root.js         createRoot：渲染器、相机、帧循环、尺寸
   store.js        createStore
   kit/            现成组件
-  svg/            SVG 入口：host.js（SVG 宿主）、root.js（createRoot）、gsap.js（useGsap）
+  paper/          纸模：台子、折页、卡片、镜头、生气；印刷和纸声的算法在 print.js、sound.js
+  dom/            页面入口：host.js（DOM 宿主，写属性的规矩借 svg/host.js 的）、root.js（createRoot）
+  canvas.js       <Canvas>：页面树里的一块 3D 画面
+  svg/            SVG 入口：host.js（SVG 宿主）、root.js（createRoot）；kit/ 是它的现成组件（Motion、Draw……），gsap 只在这里引用
 types/            类型声明（core 是两个入口共用的部分）
-test/             单元测试（核心 + kit + SVG + JSX 编译 + 审查回归）与类型自查
-examples/         示例：每个一个目录（index.html + main.tsx），共用 demo.css
+test/             单元测试（核心 + kit + 纸模 + SVG + 页面 + JSX 编译 + 示例的写法 + 审查回归）与类型自查
+examples/         示例的源码：每个一个目录（index.html + main.tsx + 组件、store、数据各自的文件），共用 demo.css 和 ui.tsx
+scripts/          examples.mjs：把 examples/ 构建到 dist/，带 --serve 是本地预览
+dist/             构建产物（不进 git）
 ```

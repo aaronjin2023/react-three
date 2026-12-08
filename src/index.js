@@ -7,3 +7,4 @@ export {
 } from './hooks.js';
 export { createStore } from './store.js';
 export { createRoot } from './root.js';
+export { Canvas } from './canvas.js';

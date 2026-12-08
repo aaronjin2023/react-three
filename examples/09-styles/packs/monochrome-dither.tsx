@@ -51,8 +51,8 @@ function shade(g: G, x: number, y: number, w: number, h: number) {
 
 /** 把一张小图压成墨、亮两色，绿底抠掉；cutout 时再从四边把连着的亮色抠空，明暗反过来 */
 function monochrome(sprite: HTMLImageElement, cutout: boolean) {
-  const canvas = document.createElement('canvas');
-  const width = canvas.width = sprite.width, height = canvas.height = sprite.height;
+  const { width, height } = sprite;
+  const canvas = new OffscreenCanvas(width, height);
   const g = canvas.getContext('2d')!;
   g.drawImage(sprite, 0, 0);
   const image = g.getImageData(0, 0, width, height), { data } = image;
@@ -78,7 +78,7 @@ function monochrome(sprite: HTMLImageElement, cutout: boolean) {
 }
 
 /** 不动的台子：两根立柱、上下横梁、光源、装着遗物的接收器 */
-function backdrop(g: G, relic: HTMLCanvasElement) {
+function backdrop(g: G, relic: OffscreenCanvas) {
   rect(g, 0, 0, W, H, INK);
   for (const x of [104, 826]) {
     shape(g, [[x, 157], [x + 15, 121], [x + 30, 111], [x + 30, 482], [x + 16, 508], [x, 507]], LIGHT);

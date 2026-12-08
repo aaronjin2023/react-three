@@ -6,31 +6,32 @@
 <title>不用构建 · 砌 qi3d</title>
 <link rel="stylesheet" href="../demo.css">
 </head>
-<body class="demo dark">
-<div id="stage"></div>
-<header class="hud">
-  <a href="../">← 砌 qi3d</a>
-  <h1>不用构建</h1>
-  <p>这一页没有打包步骤：<code>&lt;script type="importmap"&gt;</code> 直接指到源码，用 <code>tags</code> 写法代替 JSX。右键看页面源码就是全部。</p>
-</header>
-<div class="hint">悬停行星 · 拖动旋转</div>
+<body class="demo">
+<div id="app"></div>
 <script type="importmap">
 {
   "imports": {
     "three": "../../node_modules/three/build/three.module.js",
     "three/addons/": "../../node_modules/three/examples/jsm/",
     "qi3d": "../../src/index.js",
-    "qi3d/kit": "../../src/kit/index.js"
+    "qi3d/kit": "../../src/kit/index.js",
+    "qi3d/dom": "../../src/dom/index.js"
   }
 }
 </script>
 <script type="module">
-// 不用任何构建工具：import map 指到源码，用 tags 代替 JSX。
-import { createRoot, tags, h, useState } from 'qi3d';
+// 不用任何构建工具：import map 指到源码，用 tags 代替 JSX。写法和别的示例一样：
+// 内容是数据，小组件各管一件事，页面也是组件，最后一句挂载。
+import { Canvas, h, tags, useState } from 'qi3d';
+import { createRoot } from 'qi3d/dom';
 import { Label, OrbitControls, Sphere, Spin } from 'qi3d/kit';
 
+// 3D 的标签和页面的标签出自同一个 tags：写的是哪种标签，由它所在的那棵树决定
 const { group, mesh, ringGeometry, meshBasicMaterial, pointLight, ambientLight, color } = tags;
+const { div, header, a, h1, p, code } = tags;
 
+// ---- 内容 ----
+const SUN = { size: 0.8, tint: '#ffd27a' };
 const PLANETS = [
   { name: '水', radius: 1.6, size: 0.12, speed: 1.6, tint: '#b9b2a2' },
   { name: '金', radius: 2.3, size: 0.2, speed: 1.1, tint: '#f2b134' },
@@ -39,12 +40,19 @@ const PLANETS = [
   { name: '木', radius: 5.6, size: 0.5, speed: 0.3, tint: '#d9a877' },
 ];
 
+// ---- 场景的零件 ----
+/** 一圈轨道线 */
+function Orbit({ radius, bright }) {
+  return mesh({ 'rotation-x': -Math.PI / 2 },
+    ringGeometry({ args: [radius - 0.008, radius + 0.008, 128] }),
+    meshBasicMaterial({ color: '#f3f1ea', transparent: true, opacity: bright ? 0.6 : 0.16 }));
+}
+
+/** 一颗行星：沿自己的轨道转；悬停是它自己的状态，悬停时变大、轨道变亮、头顶出名字 */
 function Planet({ name, radius, size, speed, tint }) {
   const [hovered, setHovered] = useState(false);
   return group(
-    mesh({ 'rotation-x': -Math.PI / 2 },
-      ringGeometry({ args: [radius - 0.008, radius + 0.008, 128] }),
-      meshBasicMaterial({ color: '#f3f1ea', transparent: true, opacity: hovered ? 0.6 : 0.16 })),
+    h(Orbit, { radius, bright: hovered }),
     h(Spin, { speed },
       h(Sphere, {
         args: [size, 32, 16], position: [radius, 0, 0], color: tint, roughness: 0.7, scale: hovered ? 1.4 : 1,
@@ -55,14 +63,36 @@ function Planet({ name, radius, size, speed, tint }) {
   );
 }
 
-createRoot(document.getElementById('stage'), { camera: { position: [0, 6, 10], fov: 40 } }).render([
-  color({ attach: 'background', args: ['#0c0f16'] }),
-  ambientLight({ intensity: 0.15 }),
-  pointLight({ intensity: 60, color: '#fff1d6' }),
-  h(OrbitControls, { maxDistance: 30, minDistance: 4 }),
-  h(Sphere, { args: [0.8, 48, 24], material: meshBasicMaterial({ color: '#ffd27a' }) }),
-  PLANETS.map((p) => h(Planet, { key: p.name, ...p })),
-]);
+/** 太阳系：一个太阳，行星照数据摆 */
+function SolarSystem({ sun, planets }) {
+  return [
+    color({ attach: 'background', args: ['#0c0f16'] }),
+    ambientLight({ intensity: 0.15 }),
+    pointLight({ intensity: 60, color: '#fff1d6' }),
+    h(OrbitControls, { maxDistance: 30, minDistance: 4 }),
+    h(Sphere, { args: [sun.size, 48, 24], material: meshBasicMaterial({ color: sun.tint }) }),
+    planets.map((planet) => h(Planet, { key: planet.name, ...planet })),
+  ];
+}
+
+// ---- 页面的零件（别的示例从 ui.tsx 引；这一页不构建，引不了 TSX，自己写两个） ----
+function Hud({ title, children }) {
+  return header({ class: 'hud' }, a({ href: '../' }, '← 砌 qi3d'), h1(title), p(children));
+}
+function Hint({ lines }) {
+  return div({ class: 'hint' }, lines.map((line) => div({ key: line }, line)));
+}
+
+function App() {
+  return div({ class: 'page dark' },
+    h(Canvas, { class: 'stage', camera: { position: [0, 6, 10], fov: 40 } }, h(SolarSystem, { sun: SUN, planets: PLANETS })),
+    h(Hud, { title: '不用构建' },
+      '这一页没有打包步骤：', code('<script type="importmap">'), ' 直接指到源码，用 ', code('tags'), ' 写法代替 JSX。右键看页面源码就是全部。'),
+    h(Hint, { lines: ['悬停行星 · 拖动旋转'] }),
+  );
+}
+
+createRoot(document.getElementById('app')).render(h(App));
 </script>
 </body>
 </html>

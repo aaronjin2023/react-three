@@ -6,27 +6,11 @@
 <title>叠纸 · 砌 qi3d</title>
 <link rel="stylesheet" href="../demo.css">
 <style>
-  #stage svg { display: block; width: 100%; height: 100%; }
-  .card { cursor: pointer; outline: none; }
-  .card .shade { fill: #15171a; opacity: 0.16; }
-  .card .sheet { stroke: rgba(21, 23, 26, 0.1); stroke-width: 1; }
-  .card:focus-visible .sheet { stroke: var(--ink); stroke-width: 5; }
-  .card .ring { fill: none; stroke-width: 3; stroke-linecap: round; }
-  .card text { text-anchor: middle; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  .card .no { font: 800 58px/1 var(--sans); letter-spacing: -0.02em; }
-  .card .name { font: 800 30px/1 var(--sans); }
-  .card .note { font: 500 12.5px/1 var(--mono); opacity: 0.72; }
+  .stage svg { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body class="demo">
-<div id="stage"></div>
-<header class="hud">
-  <a href="../">← 砌 qi3d</a>
-  <h1>叠纸</h1>
-  <p>第一个 SVG 示例。组件、hooks、store 和 3D 那边是同一份，宿主换成 SVG 节点，动起来交给 GSAP。点哪张哪张翻到最上面：SVG 里谁写在后面谁盖在上面，所以这只是把数组换个顺序。源码 <code>examples/10-svg/main.tsx</code>。</p>
-</header>
-<div class="hint">点击 · Tab 再回车</div>
-<div class="bar"><span class="stat" id="top" aria-live="polite"></span><span class="sep"></span><button id="deal">重新发牌</button></div>
-<script type="module" src="../dist/10-svg/main.js"></script>
+<div id="app"></div>
+<script type="module" src="./main.js"></script>
 </body>
 </html>

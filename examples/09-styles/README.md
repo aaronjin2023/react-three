@@ -1,6 +1,6 @@
 # 画风图鉴（示例 09）
 
-十三种画风，每种一个能玩完的小场景，都用 qi3d 的组件写。入口是 `main.tsx`，页面是 `index.html`，地址里的 `?style=<编号>` 选画风。
+十三种画风，每种一个能玩完的小场景，都用 qi3d 的组件写。入口是 `main.tsx`（页面的组件树），`index.html` 里只有一个挂载点和样式，地址里的 `?style=<编号>` 选画风。
 
 ## 出处
 
@@ -22,8 +22,10 @@
 | `host/time.ts` | 时间：`useNow()` 取这一局的第几秒，`useTick((t, still) => …)` 每帧回调，`useSteps(since, marks)` 一段过程走到第几步，`useStill()` 是"减少动效"的开关 |
 | `host/world.tsx` | 三维舞台 `World`，照画风配好的表面 `Surface`，积木 `Block`、`Ball`、`Rod`、`Disc`，GLB 小模型 `Piece` |
 | `host/stage.tsx` | 二维舞台 `Stage`（坐标就是 960×560 画面上的像素），画出来的层 `Paint`、`LivePaint`、`Pixels`，图片 `Sprite`、`useImage` |
-| `host/target.tsx` | 能点的 `Target`：一个真的按钮，键盘和读屏都能用 |
-| `host/chrome.tsx` | 画布外面那一圈页面：换皮、画风列表、计数、提示、结果（只有入口用） |
+| `host/target.tsx` | 能点的 `Target`：一个真的按钮（写在 `<Html>` 里的页面组件），键盘和读屏都能用 |
+| `host/input.ts` | `useWindowEvent`：键盘这类落在整个窗口上的事件 |
+| `host/chrome.tsx` | 画布外面那一圈页面，都是 `qi3d/dom` 的组件：换皮 `Skin`、画风列表 `PackList`、压着标题、计数、提示、结果的 `Room`（只有入口用） |
+| `host/gallery.tsx` | 画布里的那一局 `Gallery`：把画风的 tokens 和"减少动效"的开关交给场景（只有入口用） |
 | `host/math.ts`、`host/draw.ts` | 缓动、随机数；画布 2D 的几个画法 |
 | `host/pack.ts` | 类型：一个画风要交出哪些东西（`Pack`）、配色和圆角（`StyleTokens`） |
 

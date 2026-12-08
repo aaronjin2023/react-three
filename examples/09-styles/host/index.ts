@@ -6,4 +6,5 @@ export * from './math.ts';
 export { useNow, useSteps, useStill, useTick } from './time.ts';
 export * from './world.tsx';
 export * from './stage.tsx';
-export { Target, useEvent } from './target.tsx';
+export { Target } from './target.tsx';
+export { useWindowEvent } from './input.ts';

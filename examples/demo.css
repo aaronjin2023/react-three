@@ -21,8 +21,9 @@ a { color: inherit; }
 
 /* ---------- 单个示例页 ---------- */
 body.demo { overflow: hidden; }
-body.demo.dark { --ink: #f3f1ea; --muted: rgba(243, 241, 234, 0.6); --line: rgba(243, 241, 234, 0.18); --chip: rgba(20, 24, 32, 0.66); }
-#stage { position: fixed; inset: 0; }
+.page { color: var(--ink); }
+.page.dark { --ink: #f3f1ea; --muted: rgba(243, 241, 234, 0.6); --line: rgba(243, 241, 234, 0.18); --chip: rgba(20, 24, 32, 0.66); }
+#stage, .stage { position: fixed; inset: 0; }
 
 .hud {
   position: fixed; left: 24px; top: 20px; max-width: min(420px, calc(100vw - 48px));
@@ -48,7 +49,7 @@ body.demo.dark { --ink: #f3f1ea; --muted: rgba(243, 241, 234, 0.6); --line: rgba
 }
 .bar button:hover { background: var(--line); }
 .bar button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-body.demo.dark .bar button[aria-pressed="true"] { color: #15171a; }
+.dark .bar button[aria-pressed="true"] { color: #15171a; }
 .bar button:focus-visible, .hud a:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
 .bar .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
 .bar .stat { font: 500 12px/1 var(--mono); color: var(--muted); padding: 0 12px 0 8px; white-space: nowrap; }
@@ -75,7 +76,7 @@ body.demo.dark .bar button[aria-pressed="true"] { color: #15171a; }
   background: inherit; transform: translateX(-50%) rotate(45deg);
 }
 
-body.demo.dark .bubble { background: #f3f1ea; color: #15171a; }
+.dark .bubble { background: #f3f1ea; color: #15171a; }
 
 @media (max-width: 640px) {
   .bar input[type="range"] { width: 96px; }

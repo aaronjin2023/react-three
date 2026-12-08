@@ -1,7 +1,8 @@
 // 协调器：元素树 → 实例树 → 宿主对象（three 场景图、SVG 节点……）。同步递归，状态更新按微任务合批。
 // 它不认识任何一种宿主，全靠根带进来的 root.host：
-//   createObject(type, props)、needsRecreate(prev, next, type)、applyProps(inst, prev, next)、
-//   attach(inst, before)、disposeObject(inst, owned)；ordered 为真表示兄弟先后有意义（SVG 的叠放次序）。
+//   createObject(type, props, hostParent)、needsRecreate(prev, next, type)、applyProps(inst, prev, next)、
+//   attach(inst, before)、disposeObject(inst, owned)；ordered 为真表示兄弟先后有意义（SVG 的叠放次序）；
+//   text 为真表示宿主有文本节点（DOM）；settle(inst)（可选）在一个宿主节点的子节点都落定之后调。
 import { Fragment, h, isElement } from './element.js';
 
 /** 首次挂载时的"上一份属性" */
@@ -125,6 +126,8 @@ function commitFx(inst) {
 
 // ---- 渲染 ----
 const normalize = (c) => (Array.isArray(c) ? h(Fragment, null, ...c) : isElement(c) ? c : null);
+// 有文本节点的宿主：字符串和数字各成一个 '#text' 节点，这样文字能和元素混排
+const withText = (c) => (typeof c === 'string' || typeof c === 'number' ? { $$qi: true, type: '#text', key: null, props: { value: String(c) } } : normalize(c));
 const isThenable = (e) => e != null && typeof e.then === 'function';
 
 function setRef(ref, value) {
@@ -326,7 +329,8 @@ function handleThrow(inst, e) {
 }
 
 function reconcileChildren(parent, raw, hostParent) {
-  const next = Array.isArray(raw) ? raw.map(normalize) : [normalize(raw)];
+  const toNode = parent.root.host.text ? withText : normalize;
+  const next = Array.isArray(raw) ? raw.map(toNode) : [toNode(raw)];
   const old = parent.children;
   const slot = new Array(next.length).fill(null);
   const used = new Set();
@@ -377,11 +381,12 @@ function mount(v, parent, hostParent, slot, i) {
   };
   slot[i] = inst;
   if (typeof t === 'string') {
-    inst.obj = inst.root.host.createObject(t, v.props);
+    inst.obj = inst.root.host.createObject(t, v.props, hostParent);
     inst.obj.__qi = inst;
     inst.root.host.applyProps(inst, EMPTY, v.props);
     place(inst);
     reconcileChildren(inst, v.props.children, inst.obj);
+    inst.root.host.settle?.(inst);
     setRef(v.props.ref, inst.obj);
   } else if (typeof t === 'function') {
     renderComponent(inst);
@@ -415,6 +420,7 @@ function update(inst, v, slot, i) {
     inst.root.host.applyProps(inst, prev, v.props);
     if (prev.attach !== v.props.attach && typeof v.props.attach !== 'function') place(inst);
     reconcileChildren(inst, v.props.children, inst.obj);
+    inst.root.host.settle?.(inst);
     if (prev.ref !== v.props.ref) {
       setRef(prev.ref, null);
       setRef(v.props.ref, inst.obj);

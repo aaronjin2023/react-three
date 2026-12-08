@@ -4,11 +4,11 @@
     "jsx": "react-jsx", "jsxImportSource": "qi3d", "lib": ["ES2022", "DOM", "DOM.Iterable"], "skipLibCheck": true,
     "allowImportingTsExtensions": true, "verbatimModuleSyntax": true, "erasableSyntaxOnly": true,
     "paths": {
-      "qi3d": ["../types/index.d.ts"], "qi3d/kit": ["../types/kit.d.ts"],
+      "qi3d": ["../types/index.d.ts"], "qi3d/kit": ["../types/kit.d.ts"], "qi3d/paper": ["../types/paper.d.ts"],
       "qi3d/jsx-runtime": ["../types/jsx-runtime.d.ts"], "qi3d/jsx-dev-runtime": ["../types/jsx-runtime.d.ts"],
-      "qi3d/svg": ["../types/svg.d.ts"], "qi3d/svg/jsx-runtime": ["../types/svg-jsx-runtime.d.ts"], "qi3d/svg/jsx-dev-runtime": ["../types/svg-jsx-runtime.d.ts"]
+      "qi3d/svg": ["../types/svg.d.ts"], "qi3d/svg/kit": ["../types/svg-kit.d.ts"], "qi3d/svg/jsx-runtime": ["../types/svg-jsx-runtime.d.ts"], "qi3d/svg/jsx-dev-runtime": ["../types/svg-jsx-runtime.d.ts"],
+      "qi3d/dom": ["../types/dom.d.ts"], "qi3d/dom/jsx-runtime": ["../types/dom-jsx-runtime.d.ts"], "qi3d/dom/jsx-dev-runtime": ["../types/dom-jsx-runtime.d.ts"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["dist"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

@@ -22,7 +22,8 @@ export function jsx(type, props, key) {
 export const isElement = (v) => v != null && v.$$qi === true;
 
 // 不用构建工具时的写法：const { mesh, boxGeometry } = tags; mesh({ position: [0, 1, 0] }, boxGeometry())
+// 第一个参数是普通对象才当属性；元素、数组、文字都算孩子，所以页面上能直接写 p('一段话')
 export const tags = new Proxy({}, {
   get: (_, name) => (props, ...children) =>
-    isElement(props) || Array.isArray(props) ? h(name, null, props, ...children) : h(name, props, ...children),
+    props === null || typeof props !== 'object' || isElement(props) || Array.isArray(props) ? h(name, null, props, ...children) : h(name, props, ...children),
 });

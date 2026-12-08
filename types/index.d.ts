@@ -142,3 +142,10 @@ export interface Root {
 }
 /** target：容器元素、canvas，或一个 three 对象（无渲染器模式） */
 export function createRoot(target: HTMLElement | THREE.Object3D, options?: RootOptions): Root;
+
+/**
+ * 页面树（qi3d/dom）里的一块 3D 画面：它自己是一个 <div>，children 画在里面的 three 渲染根上。
+ * class、style 落在那个 <div> 上；其余就是 createRoot 的选项，只在建的时候读一次（onPointerMissed 随时可以换）。
+ * 两棵树共用同一批 store；context 不跨过去。
+ */
+export function Canvas(props: RootOptions & { class?: string; style?: string | Record<string, string | number | null | undefined>; children?: QiNode }): QiElement;

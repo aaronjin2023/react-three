@@ -7,11 +7,10 @@
 <link rel="stylesheet" href="../demo.css">
 <style>
 /* 这一页自己的皮：木桌上的纸片。控件都是米色纸卡，压一点影子，不透明 */
-body.desk {
+.page.desk {
   --paper: #f6efe0; --ink: #2a2622; --muted: rgba(42, 38, 34, 0.7); --line: rgba(42, 38, 34, 0.16); --chip: #f6efe0; --brick: #b5533c;
-  background: #dccfb9;
 }
-.desk .hud, .desk .hint, .desk .bar, .desk .strip, .desk .drawer, .desk #notice {
+.desk .hud, .desk .hint, .desk .bar, .desk .strip, .desk .drawer, .desk .notice {
   background: var(--paper); box-shadow: 0 1px 2px rgba(60, 40, 20, 0.28), 0 8px 22px rgba(60, 40, 20, 0.2);
 }
 .desk .hud { padding: 13px 18px 15px; border-radius: 4px; max-width: min(372px, calc(100vw - 48px)); }
@@ -32,8 +31,8 @@ body.desk {
 .desk .bar button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .desk .bar button[type="submit"] { background: var(--brick); color: #fff8ea; }
 .desk .bar button[type="submit"]:hover { background: #a04730; }
-.desk .strip #remove { color: #9a2f20; }
-.desk .strip #close { font-size: 18px; padding: 7px 10px; }
+.desk .strip .remove { color: #9a2f20; }
+.desk .strip .close { font-size: 18px; padding: 7px 10px; }
 
 .desk input[type="text"], .desk select {
   font: 500 13px/1.2 var(--sans); color: var(--ink); background: #fffaf0; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; min-width: 0;
@@ -55,11 +54,11 @@ body.desk {
 .drawer li button { appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer; width: 100%; text-align: left; font: 500 13px/1.35 var(--sans); padding: 6px 6px; border-radius: 5px; display: flex; align-items: baseline; gap: 8px; }
 .drawer li button:hover { background: var(--line); }
 .drawer li button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.drawer #reset { appearance: none; margin-top: 12px; width: 100%; border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: pointer; font: 500 12px/1 var(--sans); padding: 9px; border-radius: 5px; }
-.drawer #reset:hover { color: var(--ink); border-color: var(--ink); }
+.drawer .reset { appearance: none; margin-top: 12px; width: 100%; border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: pointer; font: 500 12px/1 var(--sans); padding: 9px; border-radius: 5px; }
+.drawer .reset:hover { color: var(--ink); border-color: var(--ink); }
 
-#notice { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 9px 14px; border-radius: 6px; font: 600 13px/1.4 var(--sans); color: #8a2f20; }
-#notice:empty { display: none; }
+.notice { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 9px 14px; border-radius: 6px; font: 600 13px/1.4 var(--sans); color: #8a2f20; }
+.notice:empty { display: none; }
 
 @media (max-width: 640px) {
   .desk .hud p { display: none; }
@@ -68,43 +67,8 @@ body.desk {
 }
 </style>
 </head>
-<body class="demo desk">
-<div id="stage"></div>
-<header class="hud">
-  <a href="../">← 砌 qi3d</a>
-  <h1>任务沙盘</h1>
-  <p>一个任务一块木块，三个托盘是待办、进行中、完成。木块摆在哪由 store 里的一个数组决定，拖动就是改这个数组；改动存在这个浏览器里。源码 <code>examples/07-board/main.tsx</code>。</p>
-</header>
-<div class="hint">拖木块换托盘、调顺序<br>点一下选中 · 木块越高越要紧<br>拖空白处转视角 · 滚轮缩放</div>
-<div id="notice" role="status"></div>
-
-<aside class="drawer" id="list" aria-label="任务清单" hidden>
-  <div id="groups"></div>
-  <button type="button" id="reset">恢复示例数据</button>
-</aside>
-
-<div class="dock">
-  <div class="strip" id="editor" role="group" aria-label="选中的任务" hidden>
-    <input type="text" id="edit-title" maxlength="40" aria-label="标题">
-    <select id="edit-project" aria-label="项目"></select>
-    <span class="cap" id="cap-priority">优先级</span>
-    <span class="seg" id="edit-priority" role="group" aria-labelledby="cap-priority"></span>
-    <span class="cap" id="cap-status">放在</span>
-    <span class="seg" id="edit-status" role="group" aria-labelledby="cap-status"></span>
-    <button type="button" id="remove">删除</button>
-    <button type="button" id="close" aria-label="取消选中">×</button>
-  </div>
-  <form class="bar" id="new">
-    <input type="text" id="new-title" maxlength="40" placeholder="新任务…" aria-label="新任务的标题" autocomplete="off">
-    <select id="new-project" aria-label="新任务的项目"></select>
-    <button type="submit">添加</button>
-    <span class="sep"></span>
-    <span id="filters" role="group" aria-label="只看某个项目" style="display:contents"></span>
-    <span class="sep"></span>
-    <button type="button" id="toggle-list" aria-pressed="false" aria-controls="list">清单</button>
-    <span class="stat" id="stats"></span>
-  </form>
-</div>
-<script type="module" src="../dist/07-board/main.js"></script>
+<body class="demo">
+<div id="app"></div>
+<script type="module" src="./main.js"></script>
 </body>
 </html>

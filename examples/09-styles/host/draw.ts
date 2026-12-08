@@ -1,6 +1,6 @@
 // 画布 2D 的几个小画法，给 <Paint draw> 用。照 Game-Anything 风格包的 _shared/draw.mjs（MIT，见上一级的 README）。
 
-export type G = CanvasRenderingContext2D;
+export type G = OffscreenCanvasRenderingContext2D; // 贴图都画在不进页面的画布上
 export type Point = readonly [number, number];
 /** 能当填色、描边用的：颜色字符串，或者画布的渐变、图案 */
 export type Ink = string | CanvasGradient | CanvasPattern;

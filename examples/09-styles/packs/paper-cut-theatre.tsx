@@ -89,9 +89,7 @@ function leaf(g: G, x: number, y: number, length: number, side: number, fill: st
 
 /** 把贴图印成一色的剪影 */
 function print(image: HTMLImageElement) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 92;
-  canvas.height = Math.round(92 * image.height / image.width);
+  const canvas = new OffscreenCanvas(92, Math.round(92 * image.height / image.width));
   const g = canvas.getContext('2d')!;
   g.drawImage(image, 0, 0, canvas.width, canvas.height);
   g.globalCompositeOperation = 'source-in';
@@ -100,7 +98,7 @@ function print(image: HTMLImageElement) {
 }
 
 /** 不动的那一格：外框、后墙、两扇小窗、拱窗里的远山、四条地板、纸的颗粒 */
-function backdrop(g: G, tree: HTMLCanvasElement, grove: HTMLCanvasElement) {
+function backdrop(g: G, tree: OffscreenCanvas, grove: OffscreenCanvas) {
   rect(g, 0, 0, W, H, night);
   sheet(g, [[57, 70], [904, 70], [898, 518], [57, 518]], ground, 2, ink);
   sheet(g, [[84, 88], [874, 88], [867, 499], [90, 499]], sky, 1.4, accent);

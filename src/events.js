@@ -130,7 +130,8 @@ export function createEvents(root, options = {}) {
     fire,
     connect(el) {
       dom = el;
-      for (const t of types) el.addEventListener(t, onDom, { passive: true });
+      // 右键不设 passive：处理函数里要能 preventDefault，拦住浏览器的菜单
+      for (const t of types) el.addEventListener(t, onDom, { passive: t !== 'contextmenu' });
     },
     disconnect() {
       if (dom) for (const t of types) dom.removeEventListener(t, onDom);

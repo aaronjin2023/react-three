@@ -81,8 +81,9 @@ export const Label: Component<Omit<NodeProps<typeof THREE.Sprite>, 'args'> & {
   /** 默认 true：永远面向相机 */
   billboard?: boolean;
 }>;
-export const Html: Component<Omit<GroupProps, 'args'> & {
-  text?: string; element?: HTMLElement; className?: string; style?: Partial<CSSStyleDeclaration>;
+export const Html: Component<Omit<GroupProps, 'args' | 'children'> & {
+  /** 内容三选一：children 写页面组件（由 qi3d/dom 渲染进浮层），text 给纯文字，element 给现成的节点 */
+  children?: QiNode; text?: string; element?: HTMLElement; className?: string; style?: Partial<CSSStyleDeclaration>;
   center?: boolean; interactive?: boolean;
 }>;
 export interface InstanceItem { position?: Vec3; rotation?: Vec3; scale?: number | Vec3; color?: THREE.ColorRepresentation }

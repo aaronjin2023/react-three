@@ -17,6 +17,8 @@ export const PROJECTS: { id: Project; name: string; color: string }[] = [
 ];
 export const PRIORITIES: { id: Priority; name: string }[] = [{ id: 1, name: '低' }, { id: 2, name: '中' }, { id: 3, name: '高' }];
 export const TITLE_MAX = 40, TASK_MAX = 120;
+/** 筛着某个项目的时候，这个任务看不看得见 */
+export const shown = (task: Task, filter: Project | null) => !filter || task.project === filter;
 
 export const SAMPLE: Task[] = ([
   ['首页改版方案', 'site', 'doing', 3],
