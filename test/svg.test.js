@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gsap } from 'gsap';
-import { Suspense, createRoot, flush, h, suspend, useState } from '../src/svg/index.js';
-import { Draw, Motion, useGsap, useHover } from '../src/svg/kit/index.js';
+import { Suspense, createRoot, flush, h, suspend, useState } from '../src/svg/index.ts';
+import { Draw, Motion, useGsap, useHover } from '../src/svg/kit/index.ts';
 
 class Node {
   constructor(doc, tag, ns) {
@@ -258,8 +258,8 @@ test('SVG 入口不引 three 也不引 gsap，gsap 只有 SVG 的 kit 引；3D �
     walk(new URL(entry, import.meta.url));
     return [...bare];
   };
-  assert.deepEqual(reach('../src/svg/index.js'), []);
-  assert.deepEqual(reach('../src/svg/kit/index.js'), ['gsap']);
-  assert.deepEqual(reach('../src/index.js'), ['three']);
-  assert.deepEqual(reach('../src/kit/index.js'), ['three']);
+  assert.deepEqual(reach('../src/svg/index.ts'), []);
+  assert.deepEqual(reach('../src/svg/kit/index.ts'), ['gsap']);
+  assert.deepEqual(reach('../src/index.ts'), ['three']);
+  assert.deepEqual(reach('../src/kit/index.ts'), ['three']);
 });

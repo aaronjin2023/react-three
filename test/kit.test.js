@@ -3,8 +3,8 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as esbuild from 'esbuild';
 import * as THREE from 'three';
-import { createRoot, h, useState } from '../src/index.js';
-import { Box, Camera, Float, Instances, Motion, Sphere, Spin, Studio, useHover } from '../src/kit/index.js';
+import { createRoot, h, useState } from '../src/index.ts';
+import { Box, Camera, Float, Instances, Motion, Sphere, Spin, Studio, useHover } from '../src/kit/index.ts';
 
 const mount = (el) => {
   const scene = new THREE.Scene();
@@ -151,4 +151,62 @@ test('JSX：自动运行时编译出来的代码能跑', async () => {
     rmSync(file);
   }
   assert.deepEqual(scene.children[0].children.map((c) => c.position.x), [0, 1, 2]);
+});
+
+test('Instances：只重写换了对象的那几项；增减、扩容、旋转、颜色都对得上 three 自己算的', () => {
+  const at = (mesh, i) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return m.elements; };
+  const view = (list) => h(Instances, { items: list }, h('boxGeometry'), h('meshBasicMaterial'));
+  const a = { position: [1, 2, 3], scale: [1, 2, 3] }, b = { position: [4, 0, 0], rotation: [0.3, 0.6, 0.9], scale: 2, color: '#336699' }, c = {};
+  const { scene, root } = mount(view([a, b, c]));
+  const mesh = scene.children[0];
+  // 对照：three 自己用位置、旋转、缩放合出来的矩阵
+  const want = (it) => {
+    const o = new THREE.Object3D();
+    o.position.fromArray(it.position ?? [0, 0, 0]); o.rotation.fromArray(it.rotation ?? [0, 0, 0]);
+    typeof (it.scale ?? 1) === 'number' ? o.scale.setScalar(it.scale ?? 1) : o.scale.fromArray(it.scale);
+    o.updateMatrix();
+    return [...new Float32Array(o.matrix.elements)];
+  };
+  assert.deepEqual([...at(mesh, 0)], want(a));
+  assert.deepEqual([...at(mesh, 1)], want(b));
+  assert.deepEqual([...at(mesh, 2)], want(c));
+  const tint = new THREE.Color();
+  assert.equal(mesh.getColorAt(1, tint).getHexString(), '336699');
+  assert.equal(mesh.getColorAt(2, tint).getHexString(), 'ffffff');
+
+  // 原地改不算；换一个新对象才重写，而且只动那一项
+  a.position[0] = 50;
+  const b2 = { position: [9, 9, 9] };
+  mesh.setMatrixAt(2, new THREE.Matrix4().makeTranslation(7, 7, 7)); // 做个记号：第 2 项没换对象，不该被重写
+  root.render(view([a, b2, c]));
+  assert.equal(at(mesh, 0)[12], 1);
+  assert.deepEqual([...at(mesh, 1)], want(b2));
+  assert.equal(mesh.getColorAt(1, tint).getHexString(), 'ffffff', '新对象没写颜色：回到白色');
+  assert.equal(at(mesh, 2)[12], 7);
+
+  // 包围球要罩得住每一个实例
+  const covers = () => {
+    const g = mesh.geometry.boundingSphere;
+    for (let i = 0; i < mesh.count; i++) {
+      const s = g.clone().applyMatrix4(new THREE.Matrix4().fromArray(at(mesh, i)));
+      assert.ok(mesh.boundingSphere.center.distanceTo(s.center) + s.radius <= mesh.boundingSphere.radius + 1e-4, `第 ${i} 个在包围球外`);
+    }
+  };
+  covers();
+  root.render(view([a, b2, c, { position: [-30, 0, 0], scale: 4 }]));
+  assert.equal(mesh.count, 4);
+  covers();
+  root.render(view([a]));
+  assert.equal(mesh.count, 1);
+
+  // 超过容量：网格重建，全部重写
+  const many = Array.from({ length: 40 }, (_, i) => ({ position: [i, 0, 0], rotation: i % 2 ? [0, i, 0] : undefined }));
+  root.render(view(many));
+  const grown = scene.children[0];
+  assert.notEqual(grown, mesh);
+  assert.equal(grown.count, 40);
+  assert.deepEqual([...at(grown, 39)], want(many[39]));
+  assert.deepEqual([...at(grown, 38)], want(many[38]));
+  root.render(view([]));
+  assert.equal(scene.children[0].count, 0);
 });

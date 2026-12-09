@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Suspense, createRoot, flush, h, suspend, useEffect, useFrame, useRef, useState, useThree } from '../src/index.js';
-import { Camera, Instances, Model, Motion, useCursor, useHover } from '../src/kit/index.js';
+import { Suspense, createRoot, flush, h, suspend, useEffect, useFrame, useRef, useState, useThree } from '../src/index.ts';
+import { Camera, Instances, Model, Motion, useCursor, useHover } from '../src/kit/index.ts';
 
 const mount = (el, options) => {
   const scene = new THREE.Scene();

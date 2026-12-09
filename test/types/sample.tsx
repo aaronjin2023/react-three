@@ -13,6 +13,12 @@ const Crate = memo(function Crate({ position, label }: { position: [number, numb
   const [on, setOn] = useState(false);
   const theme: string = useContext(Theme);
   const score: number = useGame((s) => s.score);
+  const full: boolean = useGame.is('score', 10);
+  // @ts-expect-error 值的类型得跟字段对得上
+  useGame.is('score', 'ten');
+  // @ts-expect-error 没有这个字段
+  useGame.is('level', 1);
+  void full;
   const camera = useThree((s) => s.camera);
   const [hovered, bind] = useHover();
   useEffect(() => () => void camera.position.x, [camera]);

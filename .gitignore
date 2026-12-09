@@ -3,3 +3,5 @@ test/.jsx-bundle.tmp.mjs
 *.bak
 .DS_Store
 /dist/
+/lib/
+/bench/.baseline/

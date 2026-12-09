@@ -39,7 +39,7 @@ function StepEditor() {
 function StepChip({ index }: { index: number }) {
   const { id, name } = STEPS[index];
   const mode = useFlow((s) => s.flow.steps[index].mode), state = useFlow((s) => stepState(s.flow, index));
-  const selected = useFlow((s) => s.selected === id), select = useFlow((s) => s.select);
+  const selected = useFlow.is('selected', id), select = useFlow((s) => s.select);
   const skip = mode === 'skip';
   return (
     <li>

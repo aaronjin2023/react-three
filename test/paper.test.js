@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { createRoot, h } from '../src/index.js';
-import { BoxFold, Card, Cross, FlapSpring, Ground, PaperCamera, PaperLights, PaperStage, Popup, clipHalf, lensFor, shape, useFold, windSway } from '../src/paper/index.js';
+import { createRoot, h } from '../src/index.ts';
+import { BoxFold, Card, Cross, FlapSpring, Ground, PaperCamera, PaperLights, PaperStage, Popup, clipHalf, lensFor, shape, useFold, windSway } from '../src/paper/index.ts';
 import { planYard } from '../examples/08-flow/plan.ts';
 
 const FLAT = -Math.PI / 2 + 0.01;

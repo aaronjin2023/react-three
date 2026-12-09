@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   ErrorBoundary, Fragment, Suspense, createContext, createPortal, createRoot, createStore, extend, flush, h,
   memo, suspend, tags, useContext, useEffect, useFrame, useMemo, useReducer, useRef, useState, useThree,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 const mount = (el) => {
   const scene = new THREE.Scene();

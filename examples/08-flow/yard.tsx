@@ -19,7 +19,7 @@ const KINDS = STEPS.map((step) => step.kind);
 function Stop({ index, plan, marks }: { index: number; plan: Plan; marks: Marks }) {
   const { id, name, kind } = STEPS[index];
   const mode = useFlow((s) => s.flow.steps[index].mode), state = useFlow((s) => stepState(s.flow, index));
-  const selected = useFlow((s) => s.selected === id), select = useFlow((s) => s.select);
+  const selected = useFlow.is('selected', id), select = useFlow((s) => s.select);
   return <Station station={{ id, name, kind, mode, state }} index={index} plan={plan} marks={marks} selected={selected} onSelect={select} />;
 }
 

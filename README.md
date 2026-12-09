@@ -35,11 +35,12 @@ createRoot(document.body).render(
 npm install
 npm run dev        # 边改边看示例：http://localhost:5321/dist/
 npm test           # 单元测试（Node 里跑，不需要浏览器）
-npm run typecheck  # 类型检查：类型声明自查 + 全部示例
-npm run build      # 把示例打成静态站点 dist/（压缩过的）
+npm run typecheck  # 类型检查：源码 + 编出来的类型声明自查 + 全部示例
+npm run build      # 把源码编成 lib/，再把示例打成静态站点 dist/（压缩过的）
+npm run bench      # 新旧两版并排量一遍，结果写进 bench/RESULTS.md
 ```
 
-示例的源码在 `examples/`，构建产物在 `dist/`，两边不混：`examples/` 里只有手写的文件，`dist/` 是照它生成的整个站点（每个 `main.tsx` 打成 `main.js`，页面、样式、模型、贴图原样拷到同一个位置），不进 git，随时可以删了重打。要看效果就开 `npm run dev`；`npm run build` 之后的 `dist/` 用任何静态服务都能看，服务要开在仓库根上、从 `/dist/` 进（"不用构建"那一页的 import map 直接指到 `src/` 和 `node_modules/`）。因为用的是 ES 模块，直接双击 `index.html` 打不开。
+示例的源码在 `examples/`，构建产物在 `dist/`，两边不混：`examples/` 里只有手写的文件，`dist/` 是照它生成的整个站点（每个 `main.tsx` 打成 `main.js`，页面、样式、模型、贴图原样拷到同一个位置），不进 git，随时可以删了重打。要看效果就开 `npm run dev`；`npm run build` 之后的 `dist/` 用任何静态服务都能看，服务要开在仓库根上、从 `/dist/` 进（"不用构建"那一页的 import map 直接指到 `lib/` 和 `node_modules/`；`lib/` 是源码编出来的 JS，`npm run dev`、`npm run build` 都会先编）。因为用的是 ES 模块，直接双击 `index.html` 打不开。
 
 示例有：你好方块、小镇、积木、角色、不用构建、机械蜻蜓（七十来个零件的爆炸图，废土做旧，贴图全部用画布现画）、任务沙盘（桌上的 3D 看板，拖木块换托盘，数据存在浏览器本地）、流程工坊（纸模做的流程工具：一步一座纸屋，能运行、暂停、单步，到关口放行或打回）、画风图鉴（十三种画风各一个小场景，三维、2.5D、二维都有）、叠纸（SVG 示例，七张纸片点哪张哪张翻到最上面）。每个示例一个目录（`examples/01-hello/` 到 `10-svg/`）：页面是 `index.html`，代码是 TSX，入口是 `main.tsx`；任务沙盘和流程工坊各多一个 `model.ts` 放不碰 3D 的数据逻辑，方便单独测。
 
@@ -59,7 +60,7 @@ npm run build      # 把示例打成静态站点 dist/（压缩过的）
 
 ### 在自己的项目里用
 
-还没有发布到 npm，先按本地包引用（`npm install /path/to/qi3d`，或把 `src/` 拷过去）。让 JSX 走它的运行时：
+还没有发布到 npm，先按本地包引用：在 qi3d 目录里 `npm install`（会把 TypeScript 源码编成 `lib/`，包的入口指在那里），再到自己的项目里 `npm install /path/to/qi3d`。让 JSX 走它的运行时：
 
 | 工具 | 配置 |
 | --- | --- |
@@ -146,6 +147,23 @@ useGame.getState().add();                // 组件外也能读写
 useGame.subscribe((s) => { … });         // 页面上的普通 DOM 可以订阅同一份状态
 ```
 
+很多组件各自问"选中的是不是我"时，用 `is`：
+
+```js
+const on = useList.is('selected', id);   // 等于 useList((s) => s.selected === id)，但只在"是 / 不是"翻转时才叫醒这个组件
+```
+
+用选择函数的话，每次状态变化要把每个组件的函数都跑一遍；`is` 按字段和值登记，换选中项只找到变了的那两个组件，和总数无关（一万行里换选中项：0.8 ms → 0.003 ms）。只认状态的顶层字段。
+
+### 大场景怎么写才快
+
+- **几何和材质共用**：建一次，用属性传给每个网格（`<mesh geometry={box} material={paint} />`）。写成子元素（`<mesh><boxGeometry /></mesh>`）是每个网格各建一份，一万个要多花四倍时间，这些时间都在 three 建几何上
+- **同一个形体成百上千份用 `<Instances>`**：一万个实例挂载约 1.6 ms，一万个组件各出一个网格约 23 ms（three 自己建一万个网格就要 15 ms）
+- **很多组件问"选中的是不是我"用 `store.is`**（见上）
+- **每帧都在变的量不进 state**，在 `useFrame` 里直接改对象
+
+各项的实测数字在 [bench/RESULTS.md](bench/RESULTS.md)。
+
 ## 事件
 
 带事件属性的对象才参与射线检测：
@@ -226,7 +244,7 @@ import { … } from 'qi3d/kit';
 | `Float` `Spin` | 漂浮、自转 |
 | `Label` | 场景里的文字（canvas 贴图，不需要字体文件），默认面向相机 |
 | `Html` | 跟着 3D 位置走的网页元素。里面直接写页面组件（由 `qi3d/dom` 渲染），或者用 `text` 给一行字 |
-| `Instances` | 同一形体成百上千份、一次绘制；`items={[{ position, rotation, scale, color }]}` |
+| `Instances` | 同一形体成百上千份、一次绘制；`items={[{ position, rotation, scale, color }]}`。items 换了只重写换了对象的那几项：要改一项就给它一个新对象，原地改不算 |
 | `useHover` `useCursor` `useKeyboard` | 输入小工具 |
 
 ## 纸模
@@ -357,29 +375,36 @@ createRoot(document.body).render(<svg viewBox={[0, 0, 200, 200]}><Dot /></svg>);
 - **没有并发渲染**：更新同步完成，没有 `startTransition`、时间切片
 - **副作用同步执行**：`useEffect` 在场景图改完后立刻跑，和 `useLayoutEffect` 等价。顺序同 React：子组件先于父组件，先跑完清理再跑新的副作用
 - **3D 里不维护兄弟顺序**：three 里子对象顺序基本不影响结果，需要严格绘制顺序时用 `renderOrder`（SVG 宿主是维护的）
+- **属性没变的子组件不跟着父组件重渲染**：属性逐项相同（按引用比，数组看内容）、自己的状态和读的 context / store 也没变，这个组件就不再跑一遍。React 要包 `memo` 才这样，这里是默认的。所以别原地改传下去的对象再指望子组件更新：换一个新对象。`memo` 留着，用来按自己的规矩比（比如只看 `id`）
+- **`useFrame` 的回调里卸掉的组件，这一帧不再跑它的回调**；这一帧里新挂的下一帧才跑
+- **写在属性里的 `geometry` / `material` 直接交给构造函数**（`mesh`、`skinnedMesh`、`line`、`lineSegments`、`lineLoop`、`points`），不先建一份默认的再换掉；没写的照旧由 three 各建一份默认的
 - **`args` 变化会重新挂载整棵子树**，子组件状态会丢。`args` 逐项按引用比较，里面放对象（几何、向量）时要用 `useMemo` 或模块级常量保持同一个引用
 - **`<ErrorBoundary>` 出错后内容子树会被卸载**（`<Suspense>` 不会）
 - 不支持类组件；3D 树里的页面内容要包在 `<Html>` 里（它里面是另一棵 `qi3d/dom` 的树，context 不跨过去，要带的数据走属性或 store）
-- 类型声明覆盖公开 API 和全部 three 标签；`extend` 注册的自定义标签属性是 `any`
+- 源码是 TypeScript，类型声明是编出来的，覆盖公开 API 和全部 three 标签；`extend` 注册的自定义标签属性是 `any`
 
 ## 目录
 
 ```
-src/
-  element.js      元素（h / jsx / tags）
-  reconciler.js   协调器：元素树 → 实例树 → 宿主对象；不认识具体宿主，由根带进来
-  host.js         three 宿主：属性如何落到 three 对象上（args / attach / 短横线 / 默认值）
-  hooks.js        hooks、context、memo、资源挂起
-  events.js       射线拾取与冒泡
-  root.js         createRoot：渲染器、相机、帧循环、尺寸
-  store.js        createStore
+src/              源码（TypeScript，只用能直接剥掉的类型写法，Node 不用编就能跑）
+  types.ts        三个入口共用的类型：元素、组件、ref，协调器和宿主之间的约定
+  element.ts      元素（h / jsx / tags）
+  reconciler.ts   协调器：元素树 → 实例树 → 宿主对象；不认识具体宿主，由根带进来
+  hooks.ts        hooks、context、memo、资源挂起
+  store.ts        createStore
+  host.ts         three 宿主：属性如何落到 three 对象上（args / attach / 短横线 / 默认值）
+  elements.ts     three 入口的类型：标签的属性、指针事件、渲染根
+  three-hooks.ts  只有 three 入口才有的 hooks：useThree / useFrame / useLoader
+  events.ts       射线拾取与冒泡
+  root.ts         createRoot：渲染器、相机、帧循环、尺寸
   kit/            现成组件
-  paper/          纸模：台子、折页、卡片、镜头、生气；印刷和纸声的算法在 print.js、sound.js
-  dom/            页面入口：host.js（DOM 宿主，写属性的规矩借 svg/host.js 的）、root.js（createRoot）
-  canvas.js       <Canvas>：页面树里的一块 3D 画面
-  svg/            SVG 入口：host.js（SVG 宿主）、root.js（createRoot）；kit/ 是它的现成组件（Motion、Draw……），gsap 只在这里引用
-types/            类型声明（core 是两个入口共用的部分）
-test/             单元测试（核心 + kit + 纸模 + SVG + 页面 + JSX 编译 + 示例的写法 + 审查回归）与类型自查
+  paper/          纸模：台子、折页、卡片、镜头、生气；印刷和纸声的算法在 print.ts、sound.ts
+  dom/            页面入口：host.ts（DOM 宿主，写属性的规矩借 svg/host.ts 的）、root.ts（createRoot）
+  canvas.ts       <Canvas>：页面树里的一块 3D 画面
+  svg/            SVG 入口：host.ts（SVG 宿主）、root.ts（createRoot）；kit/ 是它的现成组件（Motion、Draw……），gsap 只在这里引用
+lib/              src/ 编出来的 JS 和类型声明，包的入口指在这里（不进 git，npm install / npm run build:lib 生成）
+bench/            性能基准：scenarios.ts 是场景，run.ts 跑一个版本，compare.ts 新旧并排出表（RESULTS.md；每个场景单独起一个进程量）
+test/             单元测试（核心 + kit + 纸模 + SVG + 页面 + JSX 编译 + 示例的写法 + 审查回归 + 为了快而改过的几条路）与类型自查
 examples/         示例的源码：每个一个目录（index.html + main.tsx + 组件、store、数据各自的文件），共用 demo.css 和 ui.tsx
 scripts/          examples.mjs：把 examples/ 构建到 dist/，带 --serve 是本地预览
 dist/             构建产物（不进 git）

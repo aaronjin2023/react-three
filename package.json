@@ -4,68 +4,83 @@
   "description": "砌：理念与 React 一致的声明式场景框架，宿主可以是 three.js（3D）或 SVG",
   "type": "module",
   "license": "MIT",
-  "main": "./src/index.js",
-  "types": "./types/index.d.ts",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "default": "./src/index.js"
+      "types": "./lib/index.d.ts",
+      "source": "./src/index.ts",
+      "default": "./lib/index.js"
     },
     "./kit": {
-      "types": "./types/kit.d.ts",
-      "default": "./src/kit/index.js"
+      "types": "./lib/kit/index.d.ts",
+      "source": "./src/kit/index.ts",
+      "default": "./lib/kit/index.js"
     },
     "./paper": {
-      "types": "./types/paper.d.ts",
-      "default": "./src/paper/index.js"
+      "types": "./lib/paper/index.d.ts",
+      "source": "./src/paper/index.ts",
+      "default": "./lib/paper/index.js"
     },
     "./jsx-runtime": {
-      "types": "./types/jsx-runtime.d.ts",
-      "default": "./src/jsx-runtime.js"
+      "types": "./lib/jsx-runtime.d.ts",
+      "source": "./src/jsx-runtime.ts",
+      "default": "./lib/jsx-runtime.js"
     },
     "./jsx-dev-runtime": {
-      "types": "./types/jsx-runtime.d.ts",
-      "default": "./src/jsx-dev-runtime.js"
+      "types": "./lib/jsx-dev-runtime.d.ts",
+      "source": "./src/jsx-dev-runtime.ts",
+      "default": "./lib/jsx-dev-runtime.js"
     },
     "./svg": {
-      "types": "./types/svg.d.ts",
-      "default": "./src/svg/index.js"
+      "types": "./lib/svg/index.d.ts",
+      "source": "./src/svg/index.ts",
+      "default": "./lib/svg/index.js"
     },
     "./svg/kit": {
-      "types": "./types/svg-kit.d.ts",
-      "default": "./src/svg/kit/index.js"
+      "types": "./lib/svg/kit/index.d.ts",
+      "source": "./src/svg/kit/index.ts",
+      "default": "./lib/svg/kit/index.js"
     },
     "./svg/jsx-runtime": {
-      "types": "./types/svg-jsx-runtime.d.ts",
-      "default": "./src/svg/jsx-runtime.js"
+      "types": "./lib/svg/jsx-runtime.d.ts",
+      "source": "./src/svg/jsx-runtime.ts",
+      "default": "./lib/svg/jsx-runtime.js"
     },
     "./svg/jsx-dev-runtime": {
-      "types": "./types/svg-jsx-runtime.d.ts",
-      "default": "./src/svg/jsx-dev-runtime.js"
+      "types": "./lib/svg/jsx-dev-runtime.d.ts",
+      "source": "./src/svg/jsx-dev-runtime.ts",
+      "default": "./lib/svg/jsx-dev-runtime.js"
     },
     "./dom": {
-      "types": "./types/dom.d.ts",
-      "default": "./src/dom/index.js"
+      "types": "./lib/dom/index.d.ts",
+      "source": "./src/dom/index.ts",
+      "default": "./lib/dom/index.js"
     },
     "./dom/jsx-runtime": {
-      "types": "./types/dom-jsx-runtime.d.ts",
-      "default": "./src/dom/jsx-runtime.js"
+      "types": "./lib/dom/jsx-runtime.d.ts",
+      "source": "./src/dom/jsx-runtime.ts",
+      "default": "./lib/dom/jsx-runtime.js"
     },
     "./dom/jsx-dev-runtime": {
-      "types": "./types/dom-jsx-runtime.d.ts",
-      "default": "./src/dom/jsx-dev-runtime.js"
+      "types": "./lib/dom/jsx-dev-runtime.d.ts",
+      "source": "./src/dom/jsx-dev-runtime.ts",
+      "default": "./lib/dom/jsx-dev-runtime.js"
     }
   },
   "files": [
+    "lib",
     "src",
-    "types",
     "README.md"
   ],
   "scripts": {
-    "test": "node --test",
-    "typecheck": "tsc -p test/types && tsc -p examples",
+    "test": "node --conditions=source --test",
+    "typecheck": "tsc -p . && tsc -p test/types && tsc -p examples",
     "dev": "node scripts/examples.mjs --serve",
-    "build": "node scripts/examples.mjs"
+    "build": "tsc -p . && node scripts/examples.mjs",
+    "build:lib": "tsc -p .",
+    "bench": "node bench/compare.ts",
+    "prepare": "tsc -p ."
   },
   "peerDependencies": {
     "gsap": ">=3.11.0",

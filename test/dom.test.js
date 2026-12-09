@@ -1,7 +1,7 @@
 // DOM 宿主的测试。Node 里没有 DOM，下面的假节点只实现宿主用到的那几样；真浏览器里的表现看各个示例的页面控件。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createRoot, createStore, flush, h, tags, useState } from '../src/dom/index.js';
+import { createRoot, createStore, flush, h, tags, useState } from '../src/dom/index.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 class Node {
@@ -138,8 +138,8 @@ test('tags 写法：第一个参数是文字、数字、元素、数组、假值
 });
 
 test('<Html> 的 children 是页面组件：由 DOM 宿主渲染进浮层，跟着状态更新，换成文字或卸载时拆掉', async () => {
-  const { createRoot: createScene } = await import('../src/index.js');
-  const { Html } = await import('../src/kit/index.js');
+  const { createRoot: createScene } = await import('../src/index.ts');
+  const { Html } = await import('../src/kit/index.ts');
   const doc = {
     createElement: (tag) => Object.assign(new Node(tag, 'html'), { ownerDocument: doc, appendChild(node) { this.insertBefore(node, null); } }),
     createTextNode: (text) => Object.assign(new Node('#text', null), { nodeValue: text }),
