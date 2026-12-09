@@ -388,6 +388,7 @@ createRoot(document.body).render(<svg viewBox={[0, 0, 200, 200]}><Dot /></svg>);
 ```
 src/              源码（TypeScript，只用能直接剥掉的类型写法，Node 不用编就能跑）
   types.ts        三个入口共用的类型：元素、组件、ref，协调器和宿主之间的约定
+  common.ts       三个入口都导出的那部分（元素、协调器、hooks、store），公共接口只在这里列一次
   element.ts      元素（h / jsx / tags）
   reconciler.ts   协调器：元素树 → 实例树 → 宿主对象；不认识具体宿主，由根带进来
   hooks.ts        hooks、context、memo、资源挂起
@@ -397,6 +398,7 @@ src/              源码（TypeScript，只用能直接剥掉的类型写法，N
   three-hooks.ts  只有 three 入口才有的 hooks：useThree / useFrame / useLoader
   events.ts       射线拾取与冒泡
   root.ts         createRoot：渲染器、相机、帧循环、尺寸
+  page-root.ts    SVG 和页面两个入口共用的渲染根
   kit/            现成组件
   paper/          纸模：台子、折页、卡片、镜头、生气；印刷和纸声的算法在 print.ts、sound.ts
   dom/            页面入口：host.ts（DOM 宿主，写属性的规矩借 svg/host.ts 的）、root.ts（createRoot）
