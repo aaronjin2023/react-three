@@ -8,6 +8,8 @@
 - `qi3d/kit`：布光、相机控制、形体、模型、文字、浮层、实例化、缓动，拿来就能搭
 - `qi3d/dom`：页面。按钮、面板也用组件写，3D 画面用 `<Canvas>` 放进页面的组件树，见下面的[页面](#页面)
 - `qi3d/paper`：纸模。印出来的卡片、折页、软影、微距镜头，见下面的[纸模](#纸模)
+- `qi3d/bricks`：拼插积木。带凸点的塑料块，照一份数据一块块落下来搭成东西，见下面的[积木](#积木)
+- `qi3d/clay`：黏土。揉的团、压的板、搓的条，带指纹和手痕，一格一格地动，见下面的[黏土](#黏土)
 - 不依赖 React；运行时只依赖 three。核心约一千行，可以不经构建直接在浏览器里用
 - 试验中：同一套写法换成 SVG 宿主，动效是建在 GSAP 上的 `Motion`、`Draw`，见下面的 [SVG](#svg试验)
 
@@ -42,7 +44,7 @@ npm run bench      # 新旧两版并排量一遍，结果写进 bench/RESULTS.md
 
 示例的源码在 `examples/`，构建产物在 `dist/`，两边不混：`examples/` 里只有手写的文件，`dist/` 是照它生成的整个站点（每个 `main.tsx` 打成 `main.js`，页面、样式、模型、贴图原样拷到同一个位置），不进 git，随时可以删了重打。要看效果就开 `npm run dev`；`npm run build` 之后的 `dist/` 用任何静态服务都能看，服务要开在仓库根上、从 `/dist/` 进（"不用构建"那一页的 import map 直接指到 `lib/` 和 `node_modules/`；`lib/` 是源码编出来的 JS，`npm run dev`、`npm run build` 都会先编）。因为用的是 ES 模块，直接双击 `index.html` 打不开。
 
-示例有：你好方块、小镇、积木、角色、不用构建、机械蜻蜓（七十来个零件的爆炸图，废土做旧，贴图全部用画布现画）、任务沙盘（桌上的 3D 看板，拖木块换托盘，数据存在浏览器本地）、流程工坊（纸模做的流程工具：一步一座纸屋，能运行、暂停、单步，到关口放行或打回）、画风图鉴（十三种画风各一个小场景，三维、2.5D、二维都有）、叠纸（SVG 示例，七张纸片点哪张哪张翻到最上面）。每个示例一个目录（`examples/01-hello/` 到 `10-svg/`）：页面是 `index.html`，代码是 TSX，入口是 `main.tsx`；任务沙盘和流程工坊各多一个 `model.ts` 放不碰 3D 的数据逻辑，方便单独测。
+示例有：你好方块、小镇、积木、角色、不用构建、机械蜻蜓（七十来个零件的爆炸图，废土做旧，贴图全部用画布现画）、任务沙盘（桌上的 3D 看板，拖木块换托盘，数据存在浏览器本地）、流程工坊（纸模做的流程工具：一步一座纸屋，能运行、暂停、单步，到关口放行或打回）、画风图鉴（十三种画风各一个小场景，三维、2.5D、二维都有）、叠纸（SVG 示例，七张纸片点哪张哪张翻到最上面）、拼砌（带凸点的拼插积木，一份数组一块块搭成小屋）、黏土（手捏的小花园，一格一格动的定格动画，点哪样捏哪样）。每个示例一个目录（`examples/01-hello/` 到 `10-svg/`）：页面是 `index.html`，代码是 TSX，入口是 `main.tsx`；任务沙盘和流程工坊各多一个 `model.ts` 放不碰 3D 的数据逻辑，方便单独测。
 
 十个示例是同一种写法：
 
@@ -295,6 +297,79 @@ function Scene({ up }) {
 
 画法（印刷、着色器、弹簧、纸声）来自 papercraft 技能（作者 xikhar，MIT），哪个文件搬了什么、哪些没搬，见 `src/paper/NOTICE.md`。完整的例子是 `examples/08-flow/`。
 
+## 积木
+
+`qi3d/bricks`：带凸点的拼插积木。一块积木是一条数据，一堆积木是一个数组；数组的顺序就是搭的顺序。
+
+```tsx
+import { Bricks, clack } from 'qi3d/bricks';
+import type { Brick } from 'qi3d/bricks';
+
+const wall: Brick[] = [
+  { size: [2, 4], at: [0, 0, 0], color: '#c8382c' },              // 2×4 的砖，放在第 0 层
+  { size: [2, 4], at: [0, 3, 2], color: '#f3efe4' },              // 压在上面，错开两颗（一块砖高 3 层）
+  { size: [2, 2], at: [0, 6, 2], color: '#2c6bd1', kind: 'plate' }, // 薄板，高 1 层
+];
+
+<Studio>
+  <Bricks bricks={wall} built={n} onPlace={(b) => clack(b.size[0] * b.size[1])} />
+</Studio>
+```
+
+- **单位**：`size` 是占几颗凸点（沿 x、沿 z）；`at` 是最靠 -x、-z 的那颗凸点在第几格，中间那个数是第几层薄板。相邻两颗凸点的间距是 1 个单位，一层薄板高 `PLATE`（0.4），一块砖高 3 层。
+- **`kind`**：`'brick'` 砖（默认）、`'plate'` 薄板、`'tile'` 光面板（没有凸点）。
+- **`built`**：现在该有前几块。变多，新的那些一块接一块落下来，越落越快，到位就停死；变少，多出来的直接拿走。不给就是全部摆好。挂载时就该在的直接摆好，不演。
+- **`onPlace(brick)`**：一块扣上的那一刻。`clack(凸点数)` 是那一声"咔哒"，块越大声音越低；浏览器要等人点过页面才让出声。
+- `interval`（相邻两块隔几秒落）、`fall`（一块落多久）、`drop`（从多高落）管节奏。
+- 同一种形的块合成一次实例化绘制（底下是 kit 的 `<Instances>`），几千块也只是十来次绘制；落定以后不再要帧。
+- 亮面塑料要有东西可映：放在 `<Studio>` 里（它带环境反射），或者自己加 `<Environment>`。
+- `brickGeometry(w, d, layers, studs)` 是单独一块的几何，想自己摆一块（比如手里拿着的那块）可以直接用。
+
+只做通用的凸点积木，不带任何品牌的字标、人仔和套装。块的底面是实心的（没有空腔和管子），目前只有方块，没有斜面和圆件。完整的例子是 `examples/11-bricks/`：`model.ts` 是小屋的图纸，墙是按"一皮一皮、转角错缝"算出来的。
+
+## 黏土
+
+`qi3d/clay`：手捏的黏土。三种捏法各是一个零件，东西是它们拼出来的；套一层 `<StopMotion>` 就一格一格地动。
+
+```tsx
+import { Ball, Roll, Slab, StopMotion, usePoke, useStop } from 'qi3d/clay';
+
+function Mushroom() {
+  const [squash, poke] = usePoke();           // 捏一下：压扁了再弹回来
+  return (
+    <group scale={squash} onClick={poke}>
+      <Roll path={[[0, 0, 0], [0, 1, 0]]} radius={[0.3, 0.22]} color="#f7efe1" />   {/* 柄：一头粗一头细的条 */}
+      <Ball size={[1.5, 0.95, 1.5]} position={[0, 1, 0]} color="#e2483d" />         {/* 伞：压扁一点的团 */}
+    </group>
+  );
+}
+
+<Studio>
+  <StopMotion fps={12}>
+    <Slab size={[8, 0.6, 6]} position={[0, -0.3, 0]} color="#8cc152" />             {/* 垫在底下的板 */}
+    <Mushroom />
+  </StopMotion>
+</Studio>
+```
+
+| | |
+|---|---|
+| `Ball` | 揉出来的一团。`size`：直径，或者三个方向各自的直径（球、蛋、扁豆、花瓣） |
+| `Slab` | 压出来的一块板：面是平的，边是圆的。`size`：宽、厚、深；`round` 边倒多圆；`corner` 从上往下看有多方（2 椭圆，默认 5 圆角矩形） |
+| `Roll` | 搓出来的一条。`path`：从一头的尖到另一头的尖经过的点（两个点是直的，更多就顺着弯）；`radius` 给两个数是一头粗一头细 |
+| `StopMotion` | 定格：里面的东西按 `fps` 一格一格动（12 是"一拍二"，24 是"一拍一"，60 就顺了）。`boil`（默认开）：每一格指纹换一遍、位置差一点点，像手重新摆过；`paused` 停在这一格 |
+| `useStop()` | `{ frame, time, boil }`：现在是第几格、这一格是第几秒。照 `time` 算姿势，动作就是一格一格的 |
+| `usePoke(depth)` | `[scale, poke]`：捏一下压扁再弹回来，体积不变。要在 `<StopMotion>` 里 |
+| `ballGeometry` `slabGeometry` `rollGeometry` `clayMaterial` | 单独要几何和材质时用 |
+
+- **零件共有的属性**：`color`、`seed`（同一个数捏出来一模一样，换一个数就是另一块）、`lumps`（揉得多不平，0 光溜溜，1 是手捏的样子），其余的（`position`、`rotation`、事件）和 `<group>` 一样。
+- **单位**：1 大约是一个指节宽。起伏、指坑、指纹的大小跟着手走，不跟着东西的大小走：大东西上坑多，小东西上几乎没有。所以大小写进 `size` / `radius`，别用 `scale` 放大（指纹会跟着变大）。
+- **指纹**不用贴图文件，也不用展 UV：一张画布现画的图从三个方向贴上去，什么形状都没有接缝。没有画布的环境里（Node）表面是平的。
+- `Roll` 的 `path` 每变一次就重搓一遍，拿它做"弯一弯"的动作正合适（蜗牛的眼柄、花茎）；几十根没问题，成百上千根别这么用。
+- 黏土不反光，靠边上那一圈绒绒的亮：放在 `<Studio>` 里，或者自己布光时留一盏逆光。
+
+完整的例子是 `examples/12-clay/`：`parts.tsx` 里蜗牛、蘑菇、树、花各是一个只认属性的组件，`garden.tsx` 照 `data.ts` 把它们摆到板上。
+
 ## 页面
 
 `qi3d/dom`：第三个宿主，标签就是 HTML 的标签。它和 3D、SVG 用的是同一个协调器、同一套 hooks 和 store，所以一个应用可以从头到尾都是组件：3D 画面、按钮、面板，都由同一份数据驱动。
@@ -401,12 +476,14 @@ src/              源码（TypeScript，只用能直接剥掉的类型写法，N
   page-root.ts    SVG 和页面两个入口共用的渲染根
   kit/            现成组件
   paper/          纸模：台子、折页、卡片、镜头、生气；印刷和纸声的算法在 print.ts、sound.ts
+  bricks/         拼插积木：geometry.ts（块形）、bricks.ts（<Bricks>：分组、落块）、sound.ts（咔哒声）
+  clay/           黏土：geometry.ts（团、板、条和揉出来的起伏）、material.ts（指纹和哑光的面）、clay.ts（零件、定格、捏一下）
   dom/            页面入口：host.ts（DOM 宿主，写属性的规矩借 svg/host.ts 的）、root.ts（createRoot）
   canvas.ts       <Canvas>：页面树里的一块 3D 画面
   svg/            SVG 入口：host.ts（SVG 宿主）、root.ts（createRoot）；kit/ 是它的现成组件（Motion、Draw……），gsap 只在这里引用
 lib/              src/ 编出来的 JS 和类型声明，包的入口指在这里（不进 git，npm install / npm run build:lib 生成）
 bench/            性能基准：scenarios.ts 是场景，run.ts 跑一个版本，compare.ts 新旧并排出表（RESULTS.md；每个场景单独起一个进程量）
-test/             单元测试（核心 + kit + 纸模 + SVG + 页面 + JSX 编译 + 示例的写法 + 审查回归 + 为了快而改过的几条路）与类型自查
+test/             单元测试（核心 + kit + 纸模 + 积木 + 黏土 + SVG + 页面 + JSX 编译 + 示例的写法 + 审查回归 + 为了快而改过的几条路）与类型自查
 examples/         示例的源码：每个一个目录（index.html + main.tsx + 组件、store、数据各自的文件），共用 demo.css 和 ui.tsx
 scripts/          examples.mjs：把 examples/ 构建到 dist/，带 --serve 是本地预览
 dist/             构建产物（不进 git）

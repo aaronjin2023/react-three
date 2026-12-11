@@ -22,6 +22,16 @@
       "source": "./src/paper/index.ts",
       "default": "./lib/paper/index.js"
     },
+    "./bricks": {
+      "types": "./lib/bricks/index.d.ts",
+      "source": "./src/bricks/index.ts",
+      "default": "./lib/bricks/index.js"
+    },
+    "./clay": {
+      "types": "./lib/clay/index.d.ts",
+      "source": "./src/clay/index.ts",
+      "default": "./lib/clay/index.js"
+    },
     "./jsx-runtime": {
       "types": "./lib/jsx-runtime.d.ts",
       "source": "./src/jsx-runtime.ts",
